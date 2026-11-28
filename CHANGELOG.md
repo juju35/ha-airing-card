@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0 - 2026-11-29
+
+### Features
+- Rooms: formaldehyde (`hcho`, ppb / ppm / mg/m³ converted to µg/m³), VOC and NOx indexes (`voc`, `nox`), IAQ (`iaq`) and particles (`pm1`, `pm25`, `pm4`, `pm10`) — reasons to air from their thresholds, particles only when the air outside holds fewer; shown on a line of their tile (`show_details`) and in the table.
+- Your own rules: a room's `needs_air` binary sensor (on: it needs air) and an `outdoor_unsuitable` binary sensor (on: keep closed).
+- Outdoors: wind and gusts (`wind`, `wind_gust`, any speed unit), particles (`outdoor_pm25`, `outdoor_pm10`), lightning (`lightning`: a binary sensor, the last strike's time or an AS3935 sensor), pollen as words or a `level` attribute, or a list of pollen sensors.
+- Per-room `thresholds`, airing times by reason (`durations`), a number of room `columns`.
+- The rooms' tiles show their temperature; the table shows the indoor and outdoor absolute humidity.
+- Missing data is no longer good air: a sensor set but unavailable is named in a *No data* chip, and rooms without any reading give *No data*.
+- A rain rate reads *Raining (0.4 mm/h)*, apart from the next-rain forecast (*Rain in 12 min*).
+
 ## 1.0.0 - 2026-11-27
 
 ### Features
