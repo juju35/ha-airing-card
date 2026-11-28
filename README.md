@@ -149,10 +149,10 @@ type: custom:airing-mini-card
 | `air_quality` | entity | Smart Comfort's | Both: outdoor air quality index (1–6 or 0–500) |
 | `weather` | entity | | Both: weather entity — `rainy`, `snowy` make it *Not ideal*, `pouring`, `lightning`, `hail` *Not now* |
 | `rain` | entity | | Both: the next rain time (a forecast, Météo-France: *Rain in 12 min*), a rain rate (what falls now, > 0: *Raining (0.4 mm/h)*) or a rain binary sensor |
-| `pollen` | entity or list | | Both: pollen level — a number (0–6), a word (`none`, `low`, `medium`, `high`, `very_high`) or a `level` attribute; the highest of a list |
+| `pollen` | entity or list | | Both: pollen level — a number (0–6, Atmo scale), a word (`none`, `very_low`, `low`, `medium`, `high` = 4, `very_high` = 5, `extreme` = 6) or a `level` attribute; a list (the highest wins) is YAML only |
 | `outdoor_pm25` / `outdoor_pm10` | entity | | Both: outdoor particles (µg/m³) — compared with the rooms', and a reason to wait from `out_pm25_meh` / `out_pm10_meh` |
 | `wind` / `wind_gust` | entity | | Both: wind speed and gusts (km/h, m/s, mph or knots) |
-| `lightning` | entity | | Both: a binary sensor (on: lightning), the time of the last strike, or a lightning sensor (AS3935: counts when updated with a value above 0) — recent within `lightning_recent` minutes: *Not now* |
+| `lightning` | entity | | Both: a binary sensor (on: lightning) or the time of the last strike — recent within `lightning_recent` minutes: *Not now*. A numeric lightning sensor (AS3935 distance or count) also works, from its last update with a value above 0, but Home Assistant does not record a new strike that repeats the same value: prefer a binary sensor or a timestamp |
 | `outdoor_unsuitable` | entity | | Both: a binary sensor of your own — on, it is *Not now* |
 | `timer` | entity | | Both: `timer` helper started for the airing time; without one, the card counts down by itself (on that dashboard only) |
 | `duration` | number | `10` | Both: airing time in minutes |
@@ -181,7 +181,7 @@ type: custom:airing-mini-card
 | `warm_indoor` | `25` | °C inside from which warmer air outside makes it *Not ideal* |
 | `cold` | `5` | °C outside under which the airing is 5 minutes at most |
 | `rain_soon` | `30` | Minutes before the next rain under which it is *Not ideal* |
-| `hcho` | `100` | Formaldehyde in µg/m³ (WHO guideline; ppb is converted, 1 ppb = 1.23 µg/m³) from which a room needs air |
+| `hcho` | `100` | Formaldehyde in µg/m³ (WHO guideline) from which a room needs air — a sensor in ppb, ppm or mg/m³ is converted for the comparison (1 ppb = 1.23 µg/m³) and still shown in its own unit |
 | `voc` / `nox` | `250` / `20` | Sensirion VOC / NOx index (100 / 1 on average) from which a room needs air |
 | `iaq` | `150` | Bosch IAQ from which a room needs air |
 | `pm25` / `pm10` | `15` / `45` | µg/m³ indoors (WHO 24 h) from which a room needs air, when the air outside holds fewer |

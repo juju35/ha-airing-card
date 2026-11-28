@@ -227,6 +227,11 @@ class AiringCard extends RcCard {
     return `${this._num(v, 1)} g/m³`;
   }
 
+  // Formaldehyde in its sensor's unit.
+  _hcho(v, unit) {
+    return `${this._num(v, v < 10 ? 1 : 0)} ${unit}`;
+  }
+
   // A speed, in km/h.
   _kmh(v) {
     return `${this._num(v)} km/h`;
@@ -295,15 +300,17 @@ class AiringCard extends RcCard {
   _table(m) {
     const i = m.indoor;
     const o = m.outdoor;
+    // A reading is in colour when it is a reason for a room (its own thresholds, particles only when cleaner outside).
+    const need = { co2: "co2", humidity: "humid" };
+    const over = (k) => (m.rooms.some((r) => (need[k] ? r.needs?.includes(need[k]) : r.over?.includes(k))) ? "warn" : "");
     const aq = o.air != null ? `${this._t(`aq_${o.airLevel}`)} · ${this._num(o.air)}` : null;
-    const over = (k) => (i[k] != null && this._th(k) != null && i[k] >= this._th(k) ? "warn" : "");
     const fmt = (v, f) => (v != null ? f(v) : null);
     const rows = [
       ["row_co2", fmt(i.co2, (v) => this._ppm(v)), null, over("co2")],
       ["row_humidity", fmt(i.humidity, (v) => this._pct(v)), fmt(o.humidity, (v) => this._pct(v)), over("humidity")],
       ["row_abs_humidity", fmt(i.abs, (v) => this._gm3(v)), fmt(o.abs, (v) => this._gm3(v)), ""],
       ["row_temperature", fmt(i.temperature, (v) => this._deg(Math.round(v * 10) / 10)), fmt(o.temperature, (v) => this._deg(v)), ""],
-      ["row_hcho", fmt(i.hcho, (v) => this._ug(v)), null, over("hcho")],
+      ["row_hcho", i.hcho != null ? this._hcho(i.hchoRaw, i.hchoUnit) : null, null, over("hcho")],
       ["row_voc", fmt(i.voc, (v) => this._num(v)), null, over("voc")],
       ["row_nox", fmt(i.nox, (v) => this._num(v)), null, over("nox")],
       ["row_iaq", fmt(i.iaq, (v) => this._num(v)), null, over("iaq")],
@@ -323,10 +330,6 @@ class AiringCard extends RcCard {
       <span class="th"></span><span class="th">${rcEsc(this._t("indoors"))}</span><span class="th">${rcEsc(this._t("outdoors"))}</span>
       ${rows.map(([k, a, b, w]) => `<span class="tl">${rcEsc(this._t(k))}</span>${cell(a, w)}${cell(b, outCls(k).trim())}`).join("")}
     </div>`;
-  }
-
-  _th(key) {
-    return { ...AR_THRESHOLDS, ...(this._config.thresholds || {}) }[key];
   }
 
   _chips(m) {
@@ -361,7 +364,10 @@ class AiringCard extends RcCard {
     return [...AR_CHEM, ...AR_PM]
       .filter((k) => r[k] != null)
       // Non-breaking spaces: a reading never wraps inside itself.
-      .map((k) => [k, `${label[k]} ${AR_PM.includes(k) || k === "hcho" ? this._ug(r[k]) : this._num(r[k])}`.replace(/ /g, "\u00a0")]);
+      .map((k) => {
+        const v = k === "hcho" ? this._hcho(r.hchoRaw, r.hchoUnit) : AR_PM.includes(k) ? this._ug(r[k]) : this._num(r[k]);
+        return [k, `${label[k]} ${v}`.replace(/ /g, "\u00a0")];
+      });
   }
 
   // Under the rooms: the windows open (or closed), and the button that times the airing.

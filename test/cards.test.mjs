@@ -274,8 +274,11 @@ test("wind and gusts (converted to km/h), lightning", () => {
 test("pollen as words or a level attribute, the highest of a list", () => {
   const h = makeHass({ "sensor.grass": "high", "sensor.birch": ["unknown", { level: 2 }], "sensor.ragweed": "Very low" });
   assert.equal(ar.arPollen(h, ["sensor.birch", "sensor.ragweed"]), 2);
-  assert.equal(ar.arPollen(h, ["sensor.grass", "sensor.birch"]), 5);
-  assert.equal(verdict(h, { ...CONFIG, pollen: ["sensor.grass"] }).answer, "no");
+  assert.equal(ar.arPollen(h, ["sensor.grass", "sensor.birch"]), 4);
+  // "high" is 4, as on the Atmo scale: not ideal, like a numeric 4; "very high" forbids opening.
+  assert.equal(verdict(h, { ...CONFIG, pollen: ["sensor.grass"] }).answer, "meh");
+  assert.equal(verdict(makeHass({ "sensor.pollen": "4" })).answer, "meh");
+  assert.equal(verdict(makeHass({ "sensor.pollen": "very high" })).answer, "no");
 });
 
 test("missing data is told apart from good air", () => {
@@ -296,8 +299,9 @@ test("airing times by reason, cut short when not ideal", () => {
 test("full card: the other readings in the tiles, the new rows, the columns and the no-data state", async () => {
   const card = await make("airing-card", { ...EXT, outdoor_pm25: "sensor.out_pm25", columns: 2 }, extHass({ "sensor.out_pm25": "4" }));
   const html = card.shadowRoot.innerHTML;
-  assert.match(html.replace(/\u00a0/g, " "), /<span class="rs3"><span class="hi">HCHO 140 µg\/m³<\/span> · <span class="hi">VOC 349<\/span> · <span>NOx 1<\/span> · <span class="hi">IAQ 150<\/span> · <span>PM2.5 3.3 µg\/m³<\/span><\/span>/);
+  assert.match(html.replace(/\u00a0/g, " "), /<span class="rs3"><span class="hi">HCHO 114 ppb<\/span> · <span class="hi">VOC 349<\/span> · <span>NOx 1<\/span> · <span class="hi">IAQ 150<\/span> · <span>PM2.5 3.3 µg\/m³<\/span><\/span>/);
   assert.match(html, /Absolute humidity/);
+  assert.match(html, /<span class="tl">Formaldehyde<\/span><span class="tc warn">114 ppb<\/span>/);
   assert.match(html, /<span class="tl">PM2.5<\/span><span class="tc">3.3 µg\/m³<\/span><span class="tc">4 µg\/m³<\/span>/);
   assert.match(html, /<div class="rooms" style="grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)">/);
   assert.match(html, /Stale air: Office/);
@@ -306,4 +310,15 @@ test("full card: the other readings in the tiles, the new rows, the columns and 
   const blind = await make("airing-card", { rooms: [{ name: "Hall", co2: "sensor.nope" }] });
   assert.match(blind.shadowRoot.innerHTML, /<span class="bpt">No data<\/span>/);
   assert.match(blind.shadowRoot.innerHTML, /No data: Hall/);
+});
+
+test("the table colours a reading only when it is a reason (room thresholds, particles cleaner outside)", async () => {
+  const rooms = [{ ...EXT.rooms[0], thresholds: { hcho: 200, voc: 400, iaq: 200 } }];
+  const lax = (await make("airing-card", { ...EXT, rooms }, extHass())).shadowRoot.innerHTML;
+  assert.match(lax, /<span class="tl">VOC index<\/span><span class="tc">349<\/span>/);
+  const dusty = { ...EXT, outdoor_pm25: "sensor.out_pm25" };
+  const out = (await make("airing-card", dusty, extHass({ "sensor.office_pm25": "30", "sensor.out_pm25": "40" }))).shadowRoot.innerHTML;
+  assert.match(out, /<span class="tl">PM2.5<\/span><span class="tc">30 µg\/m³<\/span>/);
+  const inn = (await make("airing-card", dusty, extHass({ "sensor.office_pm25": "30", "sensor.out_pm25": "8" }))).shadowRoot.innerHTML;
+  assert.match(inn, /<span class="tl">PM2.5<\/span><span class="tc warn">30 µg\/m³<\/span>/);
 });

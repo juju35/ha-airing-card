@@ -48,8 +48,9 @@ export const AR_CHEM = ["hcho", "voc", "nox", "iaq"];
 export const AR_PM = ["pm1", "pm25", "pm4", "pm10"];
 // Every reading a room of the config can have (an entity id each).
 export const AR_READINGS = ["co2", "humidity", "temperature", ...AR_CHEM, ...AR_PM];
-// Pollen levels given as text, on the same 0 to 6 scale as the numeric ones.
-export const AR_POLLEN_TEXT = { none: 0, very_low: 1, low: 2, moderate: 3, medium: 3, high: 5, very_high: 6, extreme: 6 };
+// Pollen levels given as text, on the same 0 to 6 scale as the numeric ones (Atmo: 4 high, 5 very high, 6 extreme), so
+// that a word and its number give the same answer.
+export const AR_POLLEN_TEXT = { none: 0, very_low: 1, low: 2, moderate: 3, medium: 3, high: 4, very_high: 5, extreme: 6 };
 export const AR_AQI = { index: { meh: 3, no: 4 }, aqi: { meh: 101, no: 151 } };
 // Weather conditions that forbid opening, and those that only make it a short airing.
 export const AR_STORM = ["pouring", "lightning", "lightning-rainy", "hail", "exceptional"];
@@ -181,11 +182,14 @@ export const arSmartOutdoor = (hass) => {
 
 // A room of the config: { name, co2, humidity, temperature, hcho, voc, nox, iaq, pm1, pm25, pm4, pm10, window,
 // needs_air, thresholds } (entity ids; window one or a list; thresholds its own, over the card's). `missing`: a
-// reading set but unavailable; `units`: the unit each reading is shown in.
+// reading set but unavailable; `hchoRaw` / `hchoUnit`: formaldehyde as its sensor gives it (compared in µg/m³, shown
+// in its own unit).
 export const arRoom = (hass, r) => {
   const id = AR_READINGS.map((k) => r[k]).find(Boolean) || (Array.isArray(r.window) ? r.window[0] : r.window) || r.needs_air || null;
   const name = r.name || (id && hass.states[id]?.attributes?.friendly_name) || id || "";
-  const room = { id, name, open: arOpen(hass, r.window), custom: arFlag(hass, r.needs_air), thresholds: r.thresholds, missing: [], units: {} };
+  const room = { id, name, open: arOpen(hass, r.window), custom: arFlag(hass, r.needs_air), thresholds: r.thresholds, missing: [] };
+  room.hchoRaw = arNum(hass, r.hcho);
+  room.hchoUnit = hass.states[r.hcho]?.attributes?.unit_of_measurement || "µg/m³";
   for (const k of AR_READINGS) {
     room[k] = k === "hcho" ? arHcho(hass, r[k]) : arNum(hass, r[k]);
     if (r[k] && room[k] == null) room.missing.push(k);
@@ -238,6 +242,9 @@ export const arEvaluate = (hass, c, now) => {
   }
   const indoor = { co2: arMax(known("co2")), humidity: arMax(known("humidity")), temperature: meanT, abs: arMax(known("abs")) };
   for (const k of [...AR_CHEM, ...AR_PM]) indoor[k] = arMax(known(k));
+  // Formaldehyde shown as the sensor of the room with the most gives it.
+  const top = indoor.hcho != null ? rooms.find((r) => r.hcho === indoor.hcho) : null;
+  if (top) Object.assign(indoor, { hchoRaw: top.hchoRaw, hchoUnit: top.hchoUnit });
   for (const r of rooms) {
     const rt = { ...t, ...(r.thresholds || {}) };
     r.needs = [];
