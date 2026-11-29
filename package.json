@@ -1,6 +1,6 @@
 {
   "name": "ha-airing-card",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "A Lovelace card for Home Assistant telling whether to air the home now: indoor CO₂ and humidity against outdoor air quality, rain and pollen.",
   "repository": {
     "type": "git",

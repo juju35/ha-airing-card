@@ -404,8 +404,8 @@ class AiringCard extends RcCard {
   }
 
   _bindAfter(root) {
-    for (const b of root.querySelectorAll(".rt[data-id]") || []) b.addEventListener("click", () => rcMoreInfo(this, b.dataset.id));
-    root.querySelector(".go")?.addEventListener("click", (ev) => this._go(ev));
+    for (const b of root.querySelectorAll(".rt[data-id]") || []) b.addEventListener("click", () => rcMoreInfo(this, b.dataset.id), this._on);
+    root.querySelector(".go")?.addEventListener("click", (ev) => this._go(ev), this._on);
   }
 
   // Starts the airing (the timer helper, or the card's own countdown), or stops it.
@@ -616,9 +616,10 @@ class AiringMiniCard extends rcMini(AiringCard, "airing-mini-card", "") {
     const text = [this._sub(m), main ? this._reason(main) : ""].filter(Boolean).join(" · ");
     const line = `<div class="subt" title="${rcEsc(text)}">${rcEsc(text)}</div>`;
     const c = this._config;
-    this.shadowRoot.innerHTML = `<style>${RC_BASE_STYLES}${this.constructor.styles}</style>
-      <ha-card class="lvl-${m.state} bn${dark ? " dk" : ""}">${this._banner(m, line, this._scene(m), this._t(`st_${m.state}`))}</ha-card>`;
-    if (c.navigation_path) rcBindNav(this.shadowRoot.querySelector(".head"), c.navigation_path);
+    rcMorph(this.shadowRoot, `<style>${RC_BASE_STYLES}${this.constructor.styles}</style>
+      <ha-card class="lvl-${m.state} bn${dark ? " dk" : ""}">${this._banner(m, line, this._scene(m), this._t(`st_${m.state}`))}</ha-card>`);
+    this._rewire();
+    if (c.navigation_path) rcBindNav(this.shadowRoot.querySelector(".head"), c.navigation_path, this._on);
     this._fitPill();
   }
 }
