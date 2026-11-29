@@ -217,7 +217,7 @@ const matches = (el, sel, scope) =>
   sel.split(",").some((one) => {
     const parts = one.trim().replace(/\s*>\s*/g, " > ").split(/\s+/);
     const test = (node, i) => {
-      if (!node || node.nodeType !== 1 || !fits(node, compound(parts[i]), scope)) return false;
+      if (node?.nodeType !== 1 || !fits(node, compound(parts[i]), scope)) return false;
       if (i === 0) return true;
       if (parts[i - 1] === ">") return i - 2 >= 0 && test(node.parentNode, i - 2);
       for (let p = node.parentNode; p && p.nodeType === 1; p = p.parentNode) if (test(p, i - 1)) return true;
@@ -229,7 +229,7 @@ const matches = (el, sel, scope) =>
 // The markup into `into`: tags, self-closing tags, void elements, raw <style>, text with its entities decoded.
 const parse = (html, into) => {
   let cur = into;
-  const re = /<!--[^]*?-->|<\/([\w-]+)\s*>|<([\w-]+)((?:\s+[\w:-]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?)*)\s*(\/?)>|([^<]+)/g;
+  const re = /<!--[\s\S]*?-->|<\/([\w-]+)\s*>|<([\w-]+)((?:\s+[\w:-]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?)*)\s*(\/?)>|([^<]+)/g;
   let m;
   while ((m = re.exec(html))) {
     if (m[1]) {
