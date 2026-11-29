@@ -31,8 +31,9 @@ export const fakeNode = () => ({
   },
 });
 
-// `now` (ms): the clock the cards see (Date.now() and new Date() without arguments).
-export const load = ({ now } = {}) => {
+// `now` (ms): the clock the cards see (Date.now() and new Date() without arguments). `dom` (test/dom.mjs): real nodes
+// for the shadow roots and document.createElement, so that rcMorph draws in place instead of falling back to innerHTML.
+export const load = ({ now, dom } = {}) => {
   const registry = new Map();
   class HTMLElement {
     constructor() {
@@ -44,7 +45,7 @@ export const load = ({ now } = {}) => {
       this.children.push(el);
     }
     attachShadow() {
-      this.shadowRoot = fakeNode();
+      this.shadowRoot = dom ? dom.shadowRoot(this) : fakeNode();
       return this.shadowRoot;
     }
     dispatchEvent() {}
@@ -63,9 +64,10 @@ export const load = ({ now } = {}) => {
       }
     },
     console: { info() {} },
+    AbortController: globalThis.AbortController,
     customElements: { get: (t) => registry.get(t), define: (t, c) => registry.set(t, c) },
     document: {
-      createElement: (t) => (registry.has(t) ? new (registry.get(t))() : fakeNode()),
+      createElement: (t) => (registry.has(t) ? new (registry.get(t))() : dom ? dom.createElement(t) : fakeNode()),
       addEventListener() {},
       removeEventListener() {},
     },
@@ -110,7 +112,7 @@ export const load = ({ now } = {}) => {
   const code = [read("shared"), ...cards.map((c) => `{\n${read(c)}}\n`)].join("\n");
   return vm.runInContext(
     `${code}
-    ({ RcCard, RC_I18N, AR_I18N, rcLang, arEvaluate, arRain, arLightning, arPollen, arAbsHumidity, arAqiScale, arRooms, arTimer, customElements, window,
+    ({ RcCard, rcMorph, RC_I18N, AR_I18N, rcLang, arEvaluate, arRain, arLightning, arPollen, arAbsHumidity, arAqiScale, arRooms, arTimer, customElements, window,
        cards: Object.fromEntries(${JSON.stringify([...cards, "airing-mini-card"])}.map((t) => [t, customElements.get(t)])) })`,
     ctx,
   );

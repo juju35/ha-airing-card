@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1 - 2026-11-29
+
+### Fixes
+- Updates of Home Assistant no longer rewrite the whole card: it is brought up to date in place, so the dashboard no longer jumps and the card editor's preview no longer scrolls back to the top when a sensor changes, and the card keeps its height through an update (#5). The animations of the window no longer start over either.
+- Mini card: the zoom button follows the view without being redrawn.
+
 ## 1.1.0 - 2026-11-29
 
 ### Features
