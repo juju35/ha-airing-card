@@ -7,15 +7,24 @@
  */
 
 // Icon of each answer, and of the airing under way.
-const AR_ICONS = { yes: "mdi:window-open-variant", meh: "mdi:window-open-variant", no: "mdi:window-closed-variant", none: "mdi:window-closed-variant", airing: "mdi:weather-windy" };
+const AR_ICONS = { yes: "mdi:window-open-variant", meh: "mdi:window-open-variant", no: "mdi:window-closed-variant", none: "mdi:window-closed-variant", airing: "mdi:weather-windy", unknown: "mdi:help-circle-outline" };
 // A room tile's icon, by its state.
-const AR_ROOM_ICONS = { co2: "mdi:molecule-co2", humid: "mdi:water-percent", open: "mdi:window-open-variant", ok: "mdi:leaf", na: "mdi:help-circle-outline" };
+const AR_ROOM_ICONS = {
+  co2: "mdi:molecule-co2",
+  humid: "mdi:water-percent",
+  chem: "mdi:flask-outline",
+  pm: "mdi:blur",
+  custom: "mdi:fan",
+  open: "mdi:window-open-variant",
+  ok: "mdi:leaf",
+  na: "mdi:help-circle-outline",
+};
 // One loop of the banner's animations (s): the curtains sway once, the breeze crosses the window once.
 const AR_LOOP = 3;
 // How often the card is drawn again while an airing is timed (ms): the minutes left.
 const AR_TICK = 30 * 1000;
 // How far the curtains are drawn back, by state (px of the 40 px each one covers when closed).
-const AR_CURTAIN = { none: 8, no: 8, meh: 16, yes: 24, airing: 26 };
+const AR_CURTAIN = { none: 8, unknown: 8, no: 8, meh: 16, yes: 24, airing: 26 };
 
 // ── Banner ───────────────────────────────────────────────────────────────────
 // The illustrated header's scene: 200 × 80, drawn to the banner's right edge. A window on the wall, the sky outside
@@ -99,7 +108,17 @@ const arSmartMode = (v) => ({ true: true, on: true, false: false, off: false })[
 class AiringCard extends RcCard {
   static tag = "airing-card";
   static i18n = AR_I18N;
-  static defaults = { illustration: true, illustration_theme: "auto", show_subtitle: true, show_table: true, show_rooms: true, animations: true, duration: 10, smart_comfort: "auto" };
+  static defaults = {
+    illustration: true,
+    illustration_theme: "auto",
+    show_subtitle: true,
+    show_table: true,
+    show_rooms: true,
+    show_details: true,
+    animations: true,
+    duration: 10,
+    smart_comfort: "auto",
+  };
 
   // Smart Comfort's rooms when it is installed (nothing to write then); else the CO₂ sensors of the home, one room
   // each, and its first weather entity.
@@ -198,6 +217,26 @@ class AiringCard extends RcCard {
     }
   }
 
+  // Particles, in µg/m³.
+  _ug(v) {
+    return `${this._num(v, v < 10 ? 1 : 0)} µg/m³`;
+  }
+
+  // Absolute humidity, in g/m³.
+  _gm3(v) {
+    return `${this._num(v, 1)} g/m³`;
+  }
+
+  // Formaldehyde in its sensor's unit.
+  _hcho(v, unit) {
+    return `${this._num(v, v < 10 ? 1 : 0)} ${unit}`;
+  }
+
+  // A speed, in km/h.
+  _kmh(v) {
+    return `${this._num(v)} km/h`;
+  }
+
   _deg(v) {
     try {
       return arIntl(this._lang(), { style: "unit", unit: "celsius", maximumFractionDigits: 1 }).format(v);
@@ -208,7 +247,9 @@ class AiringCard extends RcCard {
 
   // A reason chip's text.
   _reason(r) {
-    return this._t(r.key, { rooms: (r.rooms || []).join(", "), n: r.min, t: r.temp != null ? this._deg(r.temp) : "" });
+    const rooms = [...(r.rooms || []), ...(r.outdoors ? [this._t("outdoors")] : [])].join(", ");
+    const v = r.speed != null ? this._kmh(r.speed) : r.rate != null ? `${this._num(r.rate, 1)}${r.unit ? ` ${r.unit}` : ""}` : "";
+    return this._t(r.key, { rooms, n: r.min, t: r.temp != null ? this._deg(r.temp) : "", v });
   }
 
   // The subtitle and the pill: what to do now.
@@ -259,13 +300,28 @@ class AiringCard extends RcCard {
   _table(m) {
     const i = m.indoor;
     const o = m.outdoor;
+    // A reading is in colour when it is a reason for a room (its own thresholds, particles only when cleaner outside).
+    const need = { co2: "co2", humidity: "humid" };
+    const over = (k) => (m.rooms.some((r) => (need[k] ? r.needs?.includes(need[k]) : r.over?.includes(k))) ? "warn" : "");
     const aq = o.air != null ? `${this._t(`aq_${o.airLevel}`)} · ${this._num(o.air)}` : null;
+    const fmt = (v, f) => (v != null ? f(v) : null);
     const rows = [
-      ["row_co2", i.co2 != null ? this._ppm(i.co2) : null, null, i.co2 != null && i.co2 >= this._th("co2") ? "warn" : ""],
-      ["row_humidity", i.humidity != null ? this._pct(i.humidity) : null, o.humidity != null ? this._pct(o.humidity) : null, i.humidity != null && i.humidity >= this._th("humidity") ? "warn" : ""],
-      ["row_temperature", i.temperature != null ? this._deg(Math.round(i.temperature * 10) / 10) : null, o.temperature != null ? this._deg(o.temperature) : null, ""],
+      ["row_co2", fmt(i.co2, (v) => this._ppm(v)), null, over("co2")],
+      ["row_humidity", fmt(i.humidity, (v) => this._pct(v)), fmt(o.humidity, (v) => this._pct(v)), over("humidity")],
+      ["row_abs_humidity", fmt(i.abs, (v) => this._gm3(v)), fmt(o.abs, (v) => this._gm3(v)), ""],
+      ["row_temperature", fmt(i.temperature, (v) => this._deg(Math.round(v * 10) / 10)), fmt(o.temperature, (v) => this._deg(v)), ""],
+      ["row_hcho", i.hcho != null ? this._hcho(i.hchoRaw, i.hchoUnit) : null, null, over("hcho")],
+      ["row_voc", fmt(i.voc, (v) => this._num(v)), null, over("voc")],
+      ["row_nox", fmt(i.nox, (v) => this._num(v)), null, over("nox")],
+      ["row_iaq", fmt(i.iaq, (v) => this._num(v)), null, over("iaq")],
+      ["row_pm1", fmt(i.pm1, (v) => this._ug(v)), null, over("pm1")],
+      ["row_pm25", fmt(i.pm25, (v) => this._ug(v)), fmt(o.pm25, (v) => this._ug(v)), over("pm25")],
+      ["row_pm4", fmt(i.pm4, (v) => this._ug(v)), null, over("pm4")],
+      ["row_pm10", fmt(i.pm10, (v) => this._ug(v)), fmt(o.pm10, (v) => this._ug(v)), over("pm10")],
       ["row_air", null, aq, ""],
-      ["row_pollen", null, o.pollen != null ? this._num(o.pollen, 1) : null, ""],
+      ["row_pollen", null, fmt(o.pollen, (v) => this._num(v, 1)), ""],
+      ["row_wind", null, fmt(o.wind, (v) => this._kmh(v)), ""],
+      ["row_gust", null, fmt(o.gust, (v) => this._kmh(v)), ""],
     ].filter((r) => r[1] != null || r[2] != null);
     if (!rows.length) return "";
     const cell = (v, cls = "") => `<span class="tc${cls ? ` ${cls}` : ""}">${v == null ? "—" : rcEsc(v)}</span>`;
@@ -276,10 +332,6 @@ class AiringCard extends RcCard {
     </div>`;
   }
 
-  _th(key) {
-    return { ...AR_THRESHOLDS, ...(this._config.thresholds || {}) }[key];
-  }
-
   _chips(m) {
     if (!m.reasons.length) return "";
     return `<div class="chips">${m.reasons.map((r) => `<span class="chip k-${r.level}">${rcEsc(this._reason(r))}</span>`).join("")}</div>`;
@@ -288,14 +340,34 @@ class AiringCard extends RcCard {
   // A room's tile: its icon by state, its name, its readings and what it needs.
   _roomTile(r) {
     const icon = r.level === "open" ? AR_ROOM_ICONS.open : r.level === "air" ? AR_ROOM_ICONS[r.needs[0]] : AR_ROOM_ICONS[r.level];
-    const bits = [r.co2 != null ? this._ppm(r.co2) : null, r.humidity != null ? this._pct(r.humidity) : null].filter(Boolean);
+    const bits = [
+      r.co2 != null ? this._ppm(r.co2) : null,
+      r.humidity != null ? this._pct(r.humidity) : null,
+      r.temperature != null ? this._deg(r.temperature) : null,
+    ].filter(Boolean);
     const what = r.level === "na" ? this._t("unavailable") : this._t(`rm_${r.level}`);
     const text = [...bits, what].join(" · ");
-    return `<button class="rt lv-${r.level}"${r.id ? ` data-id="${rcEsc(r.id)}"` : ""} title="${rcEsc(`${r.name} · ${text}`)}">
+    // The other readings on a line of their own, those over their threshold in colour.
+    const extra = this._config.show_details === false ? [] : this._details(r);
+    const line = extra.length ? `<span class="rs3">${extra.map(([k, v]) => `<span${r.over?.includes(k) ? ' class="hi"' : ""}>${rcEsc(v)}</span>`).join(" · ")}</span>` : "";
+    const tip = [r.name, text, ...extra.map(([, v]) => v)].join(" · ");
+    return `<button class="rt lv-${r.level}"${r.id ? ` data-id="${rcEsc(r.id)}"` : ""} title="${rcEsc(tip)}">
       <span class="ri"><ha-icon icon="${icon}"></ha-icon></span>
-      <span class="rx"><span class="rn">${rcEsc(r.name)}</span><span class="rs2">${rcEsc(text)}</span></span>
+      <span class="rx"><span class="rn">${rcEsc(r.name)}</span><span class="rs2">${rcEsc(text)}</span>${line}</span>
       <span class="rd"></span>
     </button>`;
+  }
+
+  // A room's chemical readings and particles: [key, text] each.
+  _details(r) {
+    const label = { hcho: "HCHO", voc: "VOC", nox: "NOx", iaq: "IAQ", pm1: "PM1", pm25: "PM2.5", pm4: "PM4", pm10: "PM10" };
+    return [...AR_CHEM, ...AR_PM]
+      .filter((k) => r[k] != null)
+      // Non-breaking spaces: a reading never wraps inside itself.
+      .map((k) => {
+        const v = k === "hcho" ? this._hcho(r.hchoRaw, r.hchoUnit) : AR_PM.includes(k) ? this._ug(r[k]) : this._num(r[k]);
+        return [k, `${label[k]} ${v}`.replace(/ /g, "\u00a0")];
+      });
   }
 
   // Under the rooms: the windows open (or closed), and the button that times the airing.
@@ -323,7 +395,9 @@ class AiringCard extends RcCard {
             <div class="tt"><div class="trow"><div class="title">${rcEsc(m.name)}</div><span class="pill" title="${rcEsc(pill)}"><span class="pt">${rcEsc(pill)}</span></span></div>${sub}</div>
           </div>`;
     const empty = !m.rooms.length ? `<div class="box none">${rcEsc(this._t("nothing"))}</div>` : "";
-    const rooms = c.show_rooms !== false && m.rooms.length ? `<div class="rooms">${m.rooms.map((r) => this._roomTile(r)).join("")}</div>` : "";
+    const cols = Math.round(Number(c.columns));
+    const grid = cols >= 1 && cols <= 6 ? ` style="grid-template-columns: repeat(${cols}, minmax(0, 1fr))"` : "";
+    const rooms = c.show_rooms !== false && m.rooms.length ? `<div class="rooms"${grid}>${m.rooms.map((r) => this._roomTile(r)).join("")}</div>` : "";
     const body = `${empty}${c.show_table !== false ? this._table(m) : ""}${this._chips(m)}${rooms}${this._foot(m)}`;
     this._paint(m.state, head + body, "", `${dark ? " dk" : ""}`);
     this._fitPill();
@@ -352,7 +426,7 @@ class AiringCard extends RcCard {
   static styles = `
     ha-card { --c: var(--rc-idle); }
     ha-card.lvl-yes { --c: var(--rc-ok); } ha-card.lvl-meh { --c: var(--rc-warn); } ha-card.lvl-no { --c: var(--rc-alert); }
-    ha-card.lvl-none { --c: var(--rc-idle); } ha-card.lvl-airing { --c: var(--rc-info); }
+    ha-card.lvl-none { --c: var(--rc-idle); } ha-card.lvl-airing { --c: var(--rc-info); } ha-card.lvl-unknown { --c: var(--rc-na); }
     .k-ok { --t: var(--rc-ok); } .k-warn { --t: var(--rc-warn); } .k-alert { --t: var(--rc-alert); } .k-info { --t: var(--rc-info); }
     .lv-air { --t: var(--rc-warn); } .lv-ok { --t: var(--rc-ok); } .lv-open { --t: var(--rc-info); } .lv-na { --t: var(--rc-na); }
     .tt { flex: 1 1 0; min-width: 5ch; display: flex; flex-direction: column; }
@@ -392,6 +466,9 @@ class AiringCard extends RcCard {
     .rn { font-size: 13px; font-weight: 600; color: var(--primary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .rs2 { font-size: 12px; font-weight: 500; color: color-mix(in srgb, var(--t) 60%, var(--primary-text-color, #212121)); overflow-wrap: anywhere; }
     ha-card.dk .rs2 { color: color-mix(in srgb, var(--t) 55%, #fff); }
+    .rs3 { font-size: 11px; color: var(--secondary-text-color); overflow-wrap: anywhere; }
+    .rs3 .hi { font-weight: 600; color: color-mix(in srgb, var(--rc-warn) 60%, var(--primary-text-color, #212121)); }
+    ha-card.dk .rs3 .hi { color: color-mix(in srgb, var(--rc-warn) 55%, #fff); }
     .rd { position: absolute; top: 8px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--t); }
     /* Under the rooms: the windows, and the outlined button that times the airing. */
     .foot { margin-top: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -475,26 +552,50 @@ const arSchema = (booleans) => (lang) => [
   arEntity("weather", "weather"),
   arEntity("rain", ["sensor", "binary_sensor"]),
   arEntity("pollen", "sensor"),
+  arEntity("outdoor_pm25", "sensor", { device_class: "pm25" }),
+  arEntity("outdoor_pm10", "sensor", { device_class: "pm10" }),
+  arEntity("wind", "sensor", { device_class: "wind_speed" }),
+  arEntity("wind_gust", "sensor", { device_class: "wind_speed" }),
+  arEntity("lightning", ["binary_sensor", "sensor"]),
+  arEntity("outdoor_unsuitable", "binary_sensor"),
   arEntity("timer", "timer"),
   { name: "duration", selector: { number: { min: 1, max: 60, step: 1, mode: "box", unit_of_measurement: "min" } } },
   {
     name: "smart_comfort",
     selector: { select: { mode: "dropdown", options: ["auto", "on", "off"].map((value) => ({ value, label: rcT(AR_I18N, lang, `ed_sc_${value}`) })) } },
   },
+  { name: "columns", selector: { number: { min: 1, max: 6, step: 1, mode: "box" } } },
   ...rcBooleans(...booleans),
   {
     name: "illustration_theme",
     selector: { select: { mode: "dropdown", options: ["auto", "day", "night"].map((value) => ({ value, label: rcT(AR_I18N, lang, `ed_theme_${value}`) })) } },
   },
-  ...rcAdvanced(AR_I18N, lang, "rooms", "thresholds", "language"),
+  ...rcAdvanced(AR_I18N, lang, "rooms", "thresholds", "durations", "language"),
 ];
 
-const AR_HELPERS = ["title", "air_quality", "weather", "rain", "timer", "duration", "smart_comfort", "zoom", "rooms", "thresholds", "language"];
+const AR_HELPERS = [
+  "title",
+  "air_quality",
+  "weather",
+  "rain",
+  "pollen",
+  "lightning",
+  "outdoor_unsuitable",
+  "timer",
+  "duration",
+  "smart_comfort",
+  "columns",
+  "zoom",
+  "rooms",
+  "thresholds",
+  "durations",
+  "language",
+];
 
 const AiringCardEditor = rcEditor({
   card: AiringCard,
   helpers: AR_HELPERS,
-  schema: arSchema(["show_title", "show_subtitle", "show_table", "show_rooms", "illustration", "animations"]),
+  schema: arSchema(["show_title", "show_subtitle", "show_table", "show_rooms", "show_details", "illustration", "animations"]),
 });
 
 rcRegister(AiringCard, AiringCardEditor, "Airing Card", "Whether to air the home now: the rooms' CO₂ and humidity against the outdoor air, rain and pollen, with the advised time");
@@ -525,7 +626,7 @@ class AiringMiniCard extends rcMini(AiringCard, "airing-mini-card", "") {
 const AiringMiniCardEditor = rcEditor({
   card: AiringMiniCard,
   helpers: AR_HELPERS,
-  schema: arSchema(["show_title", "show_subtitle", "show_table", "show_rooms", "illustration", "animations", "zoom"]),
+  schema: arSchema(["show_title", "show_subtitle", "show_table", "show_rooms", "show_details", "illustration", "animations", "zoom"]),
 });
 
 rcRegister(AiringMiniCard, AiringMiniCardEditor, "Airing Mini Card", "Whether to air the home now on two lines, with a zoom to the full card");

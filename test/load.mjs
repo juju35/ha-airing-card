@@ -110,7 +110,7 @@ export const load = ({ now } = {}) => {
   const code = [read("shared"), ...cards.map((c) => `{\n${read(c)}}\n`)].join("\n");
   return vm.runInContext(
     `${code}
-    ({ RcCard, RC_I18N, AR_I18N, rcLang, arEvaluate, arRain, arAbsHumidity, arAqiScale, arRooms, arTimer, customElements, window,
+    ({ RcCard, RC_I18N, AR_I18N, rcLang, arEvaluate, arRain, arLightning, arPollen, arAbsHumidity, arAqiScale, arRooms, arTimer, customElements, window,
        cards: Object.fromEntries(${JSON.stringify([...cards, "airing-mini-card"])}.map((t) => [t, customElements.get(t)])) })`,
     ctx,
   );

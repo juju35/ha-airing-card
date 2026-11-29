@@ -48,7 +48,7 @@ test("yes: a room needs air and nothing outside is against it", () => {
     ["Bedroom", "ok", []],
   ]);
   assert.deepEqual(json(v.reasons.map((r) => r.key)), ["r_co2", "r_air_good", "r_dry"]);
-  assert.deepEqual(json(v.indoor), { co2: 1240, humidity: 58, temperature: 21.4 });
+  assert.deepEqual(json([v.indoor.co2, v.indoor.humidity, v.indoor.temperature, Math.round(v.indoor.abs * 10) / 10]), [1240, 58, 21.4, 10.9]);
 });
 
 test("no need: every room under its thresholds", () => {
@@ -107,7 +107,7 @@ test("time: +5 min when CO₂ is very high, 5 at most when it is cold", () => {
 test("rain sources: a binary sensor, a rain rate, a next-rain time", () => {
   const h = makeHass({ "binary_sensor.rain": "on", "sensor.rate": "0.4" });
   assert.deepEqual(json(ar.arRain(h, { rain: "binary_sensor.rain" }, NOW, 30)), { kind: "now" });
-  assert.deepEqual(json(ar.arRain(h, { rain: "sensor.rate" }, NOW, 30)), { kind: "now" });
+  assert.deepEqual(json(ar.arRain(h, { rain: "sensor.rate" }, NOW, 30)), { kind: "now", rate: 0.4, unit: "" });
   assert.deepEqual(json(ar.arRain(h, { weather: "weather.home" }, NOW, 30)), { kind: "dry" });
   assert.equal(ar.arRain(h, {}, NOW, 30), null);
 });
@@ -138,7 +138,7 @@ test("full card: the answer in the header, the table, the reasons, the rooms and
   assert.match(html, /<span class="tc warn">1,240 ppm<\/span>/);
   assert.match(html, /Good · 2/);
   assert.match(html, /<span class="chip k-warn">High CO₂: Living room<\/span>/);
-  assert.match(html, /<span class="rn">Living room<\/span><span class="rs2">1,240 ppm · 58% · air it<\/span>/);
+  assert.match(html, /<span class="rn">Living room<\/span><span class="rs2">1,240 ppm · 58% · 21.4°C · air it<\/span>/);
   assert.match(html, /Windows closed/);
   assert.match(html, /<button class="go" data-k="go">Air for 10 min<\/button>/);
 });
@@ -205,9 +205,120 @@ test("the editor writes only what differs from the defaults", () => {
   ed.hass = makeHass();
   const form = ed.children[0];
   const names = form.schema.flatMap((s) => (s.schema ? s.schema.map((x) => x.name) : [s.name]));
-  for (const n of ["outdoor_temperature", "air_quality", "weather", "rain", "pollen", "timer", "duration", "smart_comfort", "rooms", "thresholds", "language"]) assert.ok(names.includes(n), n);
+  for (const n of ["outdoor_temperature", "air_quality", "weather", "rain", "pollen", "outdoor_pm25", "wind", "lightning", "outdoor_unsuitable", "timer", "duration", "columns", "smart_comfort", "show_details", "rooms", "thresholds", "durations", "language"]) assert.ok(names.includes(n), n);
   let out;
   ed.dispatchEvent = (e) => (out = e.detail.config);
   form.listeners["value-changed"]({ detail: { value: { type: "custom:airing-card", duration: 10, smart_comfort: "auto", weather: "weather.home" } } });
   assert.deepEqual(json(out), { type: "custom:airing-card", weather: "weather.home" });
+});
+
+// The readings of issue #3: chemical sensors, particles, custom binary sensors, wind, lightning, text pollen.
+const EXT = {
+  ...CONFIG,
+  rooms: [{ name: "Office", co2: "sensor.office_co2", hcho: "sensor.office_hcho", voc: "sensor.office_voc", nox: "sensor.office_nox", iaq: "sensor.office_iaq", pm25: "sensor.office_pm25" }],
+};
+const extHass = (over = {}) =>
+  makeHass({
+    "sensor.office_co2": "814",
+    "sensor.office_hcho": ["114.2", { unit_of_measurement: "ppb" }],
+    "sensor.office_voc": "349",
+    "sensor.office_nox": "1",
+    "sensor.office_iaq": "150",
+    "sensor.office_pm25": "3.26",
+    ...over,
+  });
+
+test("chemical readings: formaldehyde (ppb to µg/m³), VOC and IAQ over their thresholds need air, under CO₂'s", () => {
+  const v = verdict(extHass(), EXT);
+  assert.equal(v.answer, "yes");
+  assert.deepEqual(json([v.rooms[0].needs, v.rooms[0].over]), [["chem"], ["hcho", "voc", "iaq"]]);
+  assert.ok(Math.abs(v.rooms[0].hcho - 140.5) < 0.1);
+  assert.deepEqual(json(v.reasons[0]), { key: "r_chem", level: "warn", rooms: ["Office"] });
+  // Per-room thresholds win over the card's.
+  const lax = verdict(extHass(), { ...EXT, rooms: [{ ...EXT.rooms[0], thresholds: { hcho: 200, voc: 400, iaq: 200 } }] });
+  assert.equal(lax.answer, "none");
+});
+
+test("particles: a reason only when the air outside holds fewer", () => {
+  const dusty = { ...EXT, outdoor_pm25: "sensor.out_pm25" };
+  const inside = verdict(extHass({ "sensor.office_voc": "100", "sensor.office_iaq": "50", "sensor.office_hcho": "10", "sensor.office_pm25": "30", "sensor.out_pm25": "8" }), dusty);
+  assert.deepEqual(json([inside.answer, inside.rooms[0].needs]), ["yes", ["pm"]]);
+  const outside = verdict(extHass({ "sensor.office_voc": "100", "sensor.office_iaq": "50", "sensor.office_hcho": "10", "sensor.office_pm25": "30", "sensor.out_pm25": "60" }), dusty);
+  assert.equal(outside.answer, "none");
+  assert.ok(outside.reasons.some((r) => r.key === "r_dustier"));
+  // Many particles outside forbid opening for another reason too.
+  assert.equal(verdict(extHass({ "sensor.out_pm25": "60" }), dusty).answer, "no");
+  assert.equal(verdict(extHass({ "sensor.out_pm25": "30" }), dusty).answer, "meh");
+});
+
+test("custom binary sensors: a room that needs air, an outdoors that forbids it", () => {
+  const c = { ...CONFIG, rooms: [{ name: "Hall", needs_air: "binary_sensor.hall_air" }], outdoor_unsuitable: "binary_sensor.outside_bad" };
+  assert.equal(verdict(makeHass({ "binary_sensor.hall_air": "on", "binary_sensor.outside_bad": "off" }), c).answer, "yes");
+  const no = verdict(makeHass({ "binary_sensor.hall_air": "on", "binary_sensor.outside_bad": "on" }), c);
+  assert.equal(no.answer, "no");
+  assert.ok(no.reasons.some((r) => r.key === "r_outdoor_custom"));
+  assert.equal(verdict(makeHass({ "binary_sensor.hall_air": "off" }), c).answer, "none");
+});
+
+test("wind and gusts (converted to km/h), lightning", () => {
+  const c = { ...CONFIG, wind: "sensor.wind", wind_gust: "sensor.gust", lightning: "sensor.last_strike" };
+  const calm = { "sensor.wind": ["3", { unit_of_measurement: "m/s" }], "sensor.gust": "20", "sensor.last_strike": new Date(NOW - 3 * 3600000).toISOString() };
+  assert.equal(verdict(makeHass(calm), c).answer, "yes");
+  assert.equal(verdict(makeHass({ ...calm, "sensor.wind": ["12", { unit_of_measurement: "m/s" }] }), c).answer, "meh");
+  const gale = verdict(makeHass({ ...calm, "sensor.gust": "90" }), c);
+  assert.deepEqual(json(gale.reasons.find((r) => r.key === "r_wind_no")), { key: "r_wind_no", level: "alert", speed: 90 });
+  assert.equal(verdict(makeHass({ ...calm, "sensor.last_strike": new Date(NOW - 10 * 60000).toISOString() }), c).answer, "no");
+  assert.equal(ar.arLightning(makeHass({ "binary_sensor.storm": "on" }), "binary_sensor.storm", NOW, 30), true);
+});
+
+test("pollen as words or a level attribute, the highest of a list", () => {
+  const h = makeHass({ "sensor.grass": "high", "sensor.birch": ["unknown", { level: 2 }], "sensor.ragweed": "Very low" });
+  assert.equal(ar.arPollen(h, ["sensor.birch", "sensor.ragweed"]), 2);
+  assert.equal(ar.arPollen(h, ["sensor.grass", "sensor.birch"]), 4);
+  // "high" is 4, as on the Atmo scale: not ideal, like a numeric 4; "very high" forbids opening.
+  assert.equal(verdict(h, { ...CONFIG, pollen: ["sensor.grass"] }).answer, "meh");
+  assert.equal(verdict(makeHass({ "sensor.pollen": "4" })).answer, "meh");
+  assert.equal(verdict(makeHass({ "sensor.pollen": "very high" })).answer, "no");
+});
+
+test("missing data is told apart from good air", () => {
+  const blind = verdict(makeHass({ "sensor.living_co2": "unavailable", "sensor.living_humidity": "unavailable", "sensor.living_temperature": "unavailable", "binary_sensor.living_window": "unavailable", "sensor.bedroom_co2": "unavailable", "sensor.bedroom_humidity": "unavailable" }));
+  assert.equal(blind.answer, "unknown");
+  const part = verdict(makeHass({ "sensor.living_co2": "700", "sensor.bedroom_co2": "unavailable", "sensor.outdoor_humidity": "unavailable" }));
+  assert.equal(part.answer, "none");
+  assert.deepEqual(json(part.reasons.find((r) => r.key === "r_missing")), { key: "r_missing", level: "info", rooms: ["Bedroom"], outdoors: true });
+});
+
+test("airing times by reason, cut short when not ideal", () => {
+  const durations = { co2: 12, chemical: 25, short: 8 };
+  assert.equal(verdict(extHass(), { ...EXT, durations }).minutes, 25);
+  assert.equal(verdict(makeHass(), { ...CONFIG, durations }).minutes, 12);
+  assert.equal(verdict(makeHass({ "weather.home": "rainy" }), { ...CONFIG, durations }).minutes, 8);
+});
+
+test("full card: the other readings in the tiles, the new rows, the columns and the no-data state", async () => {
+  const card = await make("airing-card", { ...EXT, outdoor_pm25: "sensor.out_pm25", columns: 2 }, extHass({ "sensor.out_pm25": "4" }));
+  const html = card.shadowRoot.innerHTML;
+  assert.match(html.replace(/\u00a0/g, " "), /<span class="rs3"><span class="hi">HCHO 114 ppb<\/span> · <span class="hi">VOC 349<\/span> · <span>NOx 1<\/span> · <span class="hi">IAQ 150<\/span> · <span>PM2.5 3.3 µg\/m³<\/span><\/span>/);
+  assert.match(html, /Absolute humidity/);
+  assert.match(html, /<span class="tl">Formaldehyde<\/span><span class="tc warn">114 ppb<\/span>/);
+  assert.match(html, /<span class="tl">PM2.5<\/span><span class="tc">3.3 µg\/m³<\/span><span class="tc">4 µg\/m³<\/span>/);
+  assert.match(html, /<div class="rooms" style="grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)">/);
+  assert.match(html, /Stale air: Office/);
+  const hidden = await make("airing-card", { ...EXT, show_details: false }, extHass());
+  assert.doesNotMatch(hidden.shadowRoot.innerHTML, /class="rs3"/);
+  const blind = await make("airing-card", { rooms: [{ name: "Hall", co2: "sensor.nope" }] });
+  assert.match(blind.shadowRoot.innerHTML, /<span class="bpt">No data<\/span>/);
+  assert.match(blind.shadowRoot.innerHTML, /No data: Hall/);
+});
+
+test("the table colours a reading only when it is a reason (room thresholds, particles cleaner outside)", async () => {
+  const rooms = [{ ...EXT.rooms[0], thresholds: { hcho: 200, voc: 400, iaq: 200 } }];
+  const lax = (await make("airing-card", { ...EXT, rooms }, extHass())).shadowRoot.innerHTML;
+  assert.match(lax, /<span class="tl">VOC index<\/span><span class="tc">349<\/span>/);
+  const dusty = { ...EXT, outdoor_pm25: "sensor.out_pm25" };
+  const out = (await make("airing-card", dusty, extHass({ "sensor.office_pm25": "30", "sensor.out_pm25": "40" }))).shadowRoot.innerHTML;
+  assert.match(out, /<span class="tl">PM2.5<\/span><span class="tc">30 µg\/m³<\/span>/);
+  const inn = (await make("airing-card", dusty, extHass({ "sensor.office_pm25": "30", "sensor.out_pm25": "8" }))).shadowRoot.innerHTML;
+  assert.match(inn, /<span class="tl">PM2.5<\/span><span class="tc warn">30 µg\/m³<\/span>/);
 });

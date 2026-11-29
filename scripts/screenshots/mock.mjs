@@ -36,6 +36,8 @@ export const setup = (s) => {
     "sensor.bedroom_humidity": st("sensor.bedroom_humidity", "54"),
     "sensor.study_co2": st("sensor.study_co2", "1020"),
     "sensor.study_humidity": st("sensor.study_humidity", "68"),
+    "sensor.study_voc": st("sensor.study_voc", "180"),
+    "sensor.study_pm25": st("sensor.study_pm25", "6.4"),
     "sensor.outdoor_temperature": st("sensor.outdoor_temperature", "12"),
     "sensor.outdoor_humidity": st("sensor.outdoor_humidity", "62"),
     "sensor.air_index": st("sensor.air_index", "2"),
@@ -50,7 +52,7 @@ export const setup = (s) => {
       rooms: [
         { name: "Living room", co2: "sensor.living_co2", humidity: "sensor.living_humidity", temperature: "sensor.living_temperature", window: "binary_sensor.living_window" },
         { name: "Bedroom", co2: "sensor.bedroom_co2", humidity: "sensor.bedroom_humidity" },
-        { name: "Study", co2: "sensor.study_co2", humidity: "sensor.study_humidity" },
+        { name: "Study", co2: "sensor.study_co2", humidity: "sensor.study_humidity", voc: "sensor.study_voc", pm25: "sensor.study_pm25" },
       ],
       outdoor_temperature: "sensor.outdoor_temperature",
       outdoor_humidity: "sensor.outdoor_humidity",

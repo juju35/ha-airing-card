@@ -33,10 +33,11 @@ A Lovelace card that tells you **whether to air your home right now**: the rooms
 ## Features
 
 - **One answer**: *Good time* (green), *Not ideal* (amber: air briefly), *Not now* (red: keep the windows closed) or *No need* (grey: the air is fine)
-- **Reasons to open**: a room's CO₂ over its threshold, or its humidity when the air outside would dry it (the absolute humidity is compared, not the relative one)
-- **Reasons to wait**: moderate or poor outdoor air (an Atmo-style index 1–6 or a US-style AQI 0–500, found from the value), pollen, rain now or within the next half hour, a storm, warmer or much hotter air outside
-- **Advised time**: 10 min by default, +5 min when CO₂ is very high, 5 min at most when it is cold outside or not ideal
-- **Indoor / outdoor table**, the reasons as chips and a calm tile per room (its readings and what it needs; tap for its details)
+- **Reasons to open**: a room's CO₂ over its threshold, or its humidity when the air outside would dry it (the absolute humidity is compared, not the relative one); formaldehyde, VOC / NOx index or IAQ over theirs; particles (PM1 to PM10) when the air outside holds fewer; or a binary sensor of your own
+- **Reasons to wait**: moderate or poor outdoor air (an Atmo-style index 1–6 or a US-style AQI 0–500, found from the value), outdoor particles, pollen (a level or a word), rain now or within the next half hour, a storm or recent lightning, wind and gusts, warmer or much hotter air outside, or a binary sensor of your own
+- **Advised time**: 10 min by default, +5 min when CO₂ is very high, 5 min at most when it is cold outside or not ideal — or a time of your own per reason
+- **Missing data is not good air**: a sensor set but unavailable is listed in a *No data* chip, and rooms with no reading at all give *No data* instead of *No need*
+- **Indoor / outdoor table** (absolute humidity, particles, chemical readings and wind included when known), the reasons as chips and a calm tile per room (its CO₂, humidity, temperature and other readings, and what it needs; tap for its details), in as many columns as you choose
 - **Timed airing**: a button starts a `timer` helper (or, without one, the card's own countdown); the header then shows the minutes left and the open windows
 - **Smart Comfort**: without rooms in the config, the card reads the rooms and the outdoor readings of the [Smart Comfort](https://github.com/juju35/ha-smart-comfort) integration
 - **Illustrated header**: a window whose curtains draw back with the answer, a breeze while it is open, rain and a haze outside; the dark theme turns it to night
@@ -96,22 +97,40 @@ rooms:
   - name: Bedroom
     co2: sensor.bedroom_co2
     humidity: sensor.bedroom_humidity
+  - name: Office
+    co2: sensor.office_co2
+    hcho: sensor.office_formaldehyde # ppb, ppm, mg/m³ or µg/m³
+    voc: sensor.office_voc_index
+    nox: sensor.office_nox_index
+    iaq: sensor.office_iaq
+    pm25: sensor.office_pm25
+    needs_air: binary_sensor.office_needs_air # your own template — on: the room needs air
+    thresholds:
+      voc: 200
 outdoor_temperature: sensor.outdoor_temperature
 outdoor_humidity: sensor.outdoor_humidity
 air_quality: sensor.atmo_index
 weather: weather.home
 rain: sensor.home_next_rain
 pollen: sensor.pollen_level
+outdoor_pm25: sensor.outdoor_pm25
+wind: sensor.wind_speed
+wind_gust: sensor.wind_gust
+lightning: binary_sensor.lightning_nearby
+outdoor_unsuitable: binary_sensor.outdoor_unsuitable # your own template — on: keep closed
 timer: timer.airing
+columns: 3
 
 # With the Smart Comfort integration: its rooms and outdoor readings, nothing else to set
 type: custom:airing-card
 
-# Stricter thresholds
+# Stricter thresholds, a longer airing for chemical readings
 type: custom:airing-card
 thresholds:
   co2: 900
   humidity: 60
+durations:
+  chemical: 20
 
 # Two lines on a phone dashboard
 type: custom:airing-mini-card
@@ -123,19 +142,26 @@ type: custom:airing-mini-card
 | `show_title` | boolean | `true` | Both: show the title |
 | `show_subtitle` | boolean | `true` | Both: what to do now under the title (*Yes · 10 min advised*, *7 min left*…) |
 | `navigation_path` | string | | Both: a tap on the header opens this dashboard path |
-| `rooms` | list | | Both, as YAML: `name`, `co2`, `humidity`, `temperature`, `window` (one binary sensor or a list) per room |
+| `rooms` | list | | Both, as YAML, per room: `name`, `co2`, `humidity`, `temperature`, `window` (one binary sensor or a list), `hcho` (formaldehyde), `voc` / `nox` (Sensirion indexes), `iaq` (Bosch IAQ or static IAQ), `pm1`, `pm25`, `pm4`, `pm10`, `needs_air` (a binary sensor of your own: on, the room needs air) and `thresholds` (its own, over the card's) |
 | `smart_comfort` | string | `auto` | Both: `auto` (Smart Comfort's rooms when `rooms` is empty), `on` (added to `rooms`) or `off` |
 | `outdoor_temperature` | entity | Smart Comfort's | Both: outdoor temperature sensor |
 | `outdoor_humidity` | entity | | Both: outdoor humidity sensor (to know whether airing would dry a room) |
 | `air_quality` | entity | Smart Comfort's | Both: outdoor air quality index (1–6 or 0–500) |
 | `weather` | entity | | Both: weather entity — `rainy`, `snowy` make it *Not ideal*, `pouring`, `lightning`, `hail` *Not now* |
-| `rain` | entity | | Both: the next rain time (Météo-France), a rain rate (> 0: raining) or a rain binary sensor |
-| `pollen` | entity | | Both: pollen level |
+| `rain` | entity | | Both: the next rain time (a forecast, Météo-France: *Rain in 12 min*), a rain rate (what falls now, > 0: *Raining (0.4 mm/h)*) or a rain binary sensor |
+| `pollen` | entity or list | | Both: pollen level — a number (0–6, Atmo scale), a word (`none`, `very_low`, `low`, `medium`, `high` = 4, `very_high` = 5, `extreme` = 6) or a `level` attribute; a list (the highest wins) is YAML only |
+| `outdoor_pm25` / `outdoor_pm10` | entity | | Both: outdoor particles (µg/m³) — compared with the rooms', and a reason to wait from `out_pm25_meh` / `out_pm10_meh` |
+| `wind` / `wind_gust` | entity | | Both: wind speed and gusts (km/h, m/s, mph or knots) |
+| `lightning` | entity | | Both: a binary sensor (on: lightning) or the time of the last strike — recent within `lightning_recent` minutes: *Not now*. A numeric lightning sensor (AS3935 distance or count) also works, from its last update with a value above 0, but Home Assistant does not record a new strike that repeats the same value: prefer a binary sensor or a timestamp |
+| `outdoor_unsuitable` | entity | | Both: a binary sensor of your own — on, it is *Not now* |
 | `timer` | entity | | Both: `timer` helper started for the airing time; without one, the card counts down by itself (on that dashboard only) |
 | `duration` | number | `10` | Both: airing time in minutes |
+| `durations` | object | | Both, as YAML: minutes by reason — `co2`, `co2_high` (`duration` + 5), `humid`, `chemical`, `particles`, `custom` (each `duration` by default; the longest of the reasons wins) and `short` (`5`: the most when not ideal or cold) |
 | `thresholds` | object | | Both, as YAML: any of the thresholds below |
 | `show_table` | boolean | `true` | Both: the indoor / outdoor table |
 | `show_rooms` | boolean | `true` | Both: the room tiles |
+| `show_details` | boolean | `true` | Both: the rooms' other readings (formaldehyde, VOC, NOx, IAQ, particles) on a line of their tile |
+| `columns` | number | | Both: room tiles per row (1 to 6; empty: as many as fit) |
 | `illustration` | boolean | `true` | Both: the illustrated header (`false`: the classic header) |
 | `illustration_theme` | string | `auto` | Both: `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
 | `animations` | boolean | `true` | Both: the curtains, the breeze and the rain |
@@ -155,6 +181,18 @@ type: custom:airing-mini-card
 | `warm_indoor` | `25` | °C inside from which warmer air outside makes it *Not ideal* |
 | `cold` | `5` | °C outside under which the airing is 5 minutes at most |
 | `rain_soon` | `30` | Minutes before the next rain under which it is *Not ideal* |
+| `hcho` | `100` | Formaldehyde in µg/m³ (WHO guideline) from which a room needs air — a sensor in ppb, ppm or mg/m³ is converted for the comparison (1 ppb = 1.23 µg/m³) and still shown in its own unit |
+| `voc` / `nox` | `250` / `20` | Sensirion VOC / NOx index (100 / 1 on average) from which a room needs air |
+| `iaq` | `150` | Bosch IAQ from which a room needs air |
+| `pm25` / `pm10` | `15` / `45` | µg/m³ indoors (WHO 24 h) from which a room needs air, when the air outside holds fewer |
+| `pm1` / `pm4` | | µg/m³ indoors, only counted when set |
+| `out_pm25_meh` / `out_pm25_no` | `25` / `50` | Outdoor PM2.5 (µg/m³) from which it is *Not ideal* / *Not now* |
+| `out_pm10_meh` / `out_pm10_no` | `50` / `100` | Outdoor PM10 (µg/m³) from which it is *Not ideal* / *Not now* |
+| `wind_meh` / `wind_no` | `40` / `60` | km/h of wind from which it is *Not ideal* / *Not now* |
+| `gust_meh` / `gust_no` | `60` / `80` | km/h of gusts from which it is *Not ideal* / *Not now* |
+| `lightning_recent` | `30` | Minutes a lightning strike stays recent |
+
+Every room can set its own `thresholds` (any of the indoor ones), over the card's.
 
 ## Screenshots
 
@@ -198,7 +236,10 @@ type: custom:airing-mini-card
 - **Rooms**: from `rooms`, or from Smart Comfort's room sensors when `rooms` is not set; a room needs air when its CO₂ reaches `co2` (1000 ppm) or its humidity reaches `humidity` (65 %), and drying it only counts when the air outside holds less water (absolute humidity, Magnus formula)
 - **Answer**: *No need* (grey) when no room needs air; *Not now* (red) when a room needs air but the outdoors forbids it (poor air, pollen at `pollen_no`, a storm, a heat wave from `heat`); *Not ideal* (amber, a short airing) when the outdoors only gets in the way (moderate air, pollen at `pollen_meh`, rain now or within `rain_soon` minutes, warmer outside); *Good time* (accent) otherwise
 - **Air quality**: a European-style index (1 to 6, Atmo France) or a US-style AQI (0 to 500, WAQI), told apart by its value; *Not ideal* from 3 / 101 and *Not now* from 4 / 151 unless `thresholds` says otherwise
-- **Rain**: the weather's condition, or `rain` as a binary sensor, a rain rate or a next-rain timestamp (Météo-France)
+- **Other indoor readings**: formaldehyde, the VOC / NOx indexes and IAQ need air from their thresholds, even with CO₂ low; particles only when the air outside holds fewer of the same size (PM1 and PM2.5 against `outdoor_pm25`, PM4 and PM10 against `outdoor_pm10`) — else *More particles outside*
+- **Your own rules**: a room's `needs_air` binary sensor is a reason to open, `outdoor_unsuitable` a reason not to — any template of yours, with no native support needed
+- **Rain**: the weather's condition, or `rain` as a binary sensor, a rain rate (what falls now) or a next-rain timestamp (a forecast, Météo-France)
+- **No data**: a sensor set but unavailable is named in a *No data* chip (its room, or *Outdoors*); when no room gives any reading, the answer is *No data*, not *No need*
 - **Time**: `duration` (10 min), 5 more when a room reaches `co2_high` (1400 ppm), at most 5 when *Not ideal* or when it is cold outside (under `cold`)
 - **Timer**: with a `timer` helper the button starts and cancels it, so every dashboard sees the same countdown; without one the card counts down by itself
 - **Refresh**: the card redraws on each change of its entities and every 30 seconds while a timer runs
