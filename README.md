@@ -110,6 +110,7 @@ rooms:
 outdoor_temperature: sensor.outdoor_temperature
 outdoor_humidity: sensor.outdoor_humidity
 air_quality: sensor.atmo_index
+indoor_air_quality: sensor.office_air_quality # display only, in the table
 weather: weather.home
 rain: sensor.home_next_rain
 pollen: sensor.pollen_level
@@ -146,7 +147,8 @@ type: custom:airing-mini-card
 | `smart_comfort` | string | `auto` | Both: `auto` (Smart Comfort's rooms when `rooms` is empty), `on` (added to `rooms`) or `off` |
 | `outdoor_temperature` | entity | Smart Comfort's | Both: outdoor temperature sensor |
 | `outdoor_humidity` | entity | | Both: outdoor humidity sensor (to know whether airing would dry a room) |
-| `air_quality` | entity | Smart Comfort's | Both: outdoor air quality index (1–6 or 0–500) |
+| `air_quality` | entity | Smart Comfort's | Both: outdoor air quality index (1–6 or 0–500; a 0–500 value is shown as *AQI*, apart from the rooms' Bosch *IAQ*) |
+| `indoor_air_quality` | entity | | Both: an indoor descriptive air quality sensor (a BME680's *Slightly polluted*…), shown as is in the table's *Air quality* row next to the outdoor index — display only, the verdict still uses the rooms' `iaq` |
 | `weather` | entity | | Both: weather entity — `rainy`, `snowy` make it *Not ideal*, `pouring`, `lightning`, `hail` *Not now* |
 | `rain` | entity | | Both: the next rain time (a forecast, Météo-France: *Rain in 12 min*), a rain rate (what falls now, > 0: *Raining (0.4 mm/h)*) or a rain binary sensor |
 | `pollen` | entity or list | | Both: pollen level — a number (0–6, Atmo scale), a word (`none`, `very_low`, `low`, `medium`, `high` = 4, `very_high` = 5, `extreme` = 6) or a `level` attribute; a list (the highest wins) is YAML only |

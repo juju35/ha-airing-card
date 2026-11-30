@@ -303,7 +303,11 @@ class AiringCard extends RcCard {
     // A reading is in colour when it is a reason for a room (its own thresholds, particles only when cleaner outside).
     const need = { co2: "co2", humidity: "humid" };
     const over = (k) => (m.rooms.some((r) => (need[k] ? r.needs?.includes(need[k]) : r.over?.includes(k))) ? "warn" : "");
-    const aq = o.air != null ? `${this._t(`aq_${o.airLevel}`)} · ${this._num(o.air)}` : null;
+    // The outdoor index keeps its scale's name (AQI 0–500) so that it is not read as Bosch's IAQ (#7).
+    const aqi = o.air != null && arAqiScale(o.air) === "aqi" ? `AQI ${this._num(o.air)}` : this._num(o.air);
+    const aq = o.air != null ? `${this._t(`aq_${o.airLevel}`)} · ${aqi}` : null;
+    // Indoors: a descriptive sensor shown as Home Assistant words it (display only, never in the verdict).
+    const ia = this._stateText(this._config.indoor_air_quality);
     const fmt = (v, f) => (v != null ? f(v) : null);
     const rows = [
       ["row_co2", fmt(i.co2, (v) => this._ppm(v)), null, over("co2")],
@@ -318,7 +322,7 @@ class AiringCard extends RcCard {
       ["row_pm25", fmt(i.pm25, (v) => this._ug(v)), fmt(o.pm25, (v) => this._ug(v)), over("pm25")],
       ["row_pm4", fmt(i.pm4, (v) => this._ug(v)), null, over("pm4")],
       ["row_pm10", fmt(i.pm10, (v) => this._ug(v)), fmt(o.pm10, (v) => this._ug(v)), over("pm10")],
-      ["row_air", null, aq, ""],
+      ["row_air", ia, aq, ""],
       ["row_pollen", null, fmt(o.pollen, (v) => this._num(v, 1)), ""],
       ["row_wind", null, fmt(o.wind, (v) => this._kmh(v)), ""],
       ["row_gust", null, fmt(o.gust, (v) => this._kmh(v)), ""],
@@ -330,6 +334,13 @@ class AiringCard extends RcCard {
       <span class="th"></span><span class="th">${rcEsc(this._t("indoors"))}</span><span class="th">${rcEsc(this._t("outdoors"))}</span>
       ${rows.map(([k, a, b, w]) => `<span class="tl">${rcEsc(this._t(k))}</span>${cell(a, w)}${cell(b, outCls(k).trim())}`).join("")}
     </div>`;
+  }
+
+  // An entity's state as Home Assistant shows it (translated, with its unit), or null when unset or unavailable.
+  _stateText(id) {
+    const st = id ? this._hass.states[id] : null;
+    if (!st || ["unknown", "unavailable", ""].includes(st.state)) return null;
+    return this._hass.formatEntityState ? this._hass.formatEntityState(st) : st.state;
   }
 
   _chips(m) {
@@ -549,6 +560,7 @@ const arSchema = (booleans) => (lang) => [
   arEntity("outdoor_temperature", "sensor", { device_class: "temperature" }),
   arEntity("outdoor_humidity", "sensor", { device_class: "humidity" }),
   arEntity("air_quality", "sensor"),
+  arEntity("indoor_air_quality", "sensor"),
   arEntity("weather", "weather"),
   arEntity("rain", ["sensor", "binary_sensor"]),
   arEntity("pollen", "sensor"),
@@ -576,6 +588,7 @@ const arSchema = (booleans) => (lang) => [
 const AR_HELPERS = [
   "title",
   "air_quality",
+  "indoor_air_quality",
   "weather",
   "rain",
   "pollen",

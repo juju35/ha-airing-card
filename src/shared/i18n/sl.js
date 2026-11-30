@@ -65,6 +65,8 @@ export default {
     ed_outdoor_humidity: "Zunanja vlažnost",
     ed_air_quality: "Kakovost zunanjega zraka",
     ed_air_quality_helper: "Atmo France, WAQI ali katero koli tipalo indeksa kakovosti zraka",
+    ed_indoor_air_quality: "Kakovost notranjega zraka (besedilo)",
+    ed_indoor_air_quality_helper: "Prikazana takšna, kot je, v tabeli poleg zunanjega indeksa — samo prikaz",
     ed_weather: "Vreme",
     ed_weather_helper: "Njegovo stanje kaže dež in nevihte",
     ed_rain: "Dež",

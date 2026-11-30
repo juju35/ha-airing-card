@@ -65,6 +65,8 @@ export default {
     ed_outdoor_humidity: "Vonkajšia vlhkosť",
     ed_air_quality: "Kvalita vonkajšieho vzduchu",
     ed_air_quality_helper: "Atmo France, WAQI alebo akýkoľvek snímač indexu kvality vzduchu",
+    ed_indoor_air_quality: "Kvalita vnútorného vzduchu (text)",
+    ed_indoor_air_quality_helper: "Zobrazí sa v tabuľke tak, ako je, vedľa vonkajšieho indexu — iba zobrazenie",
     ed_weather: "Počasie",
     ed_weather_helper: "Jeho stav ukazuje dážď a búrky",
     ed_rain: "Dážď",

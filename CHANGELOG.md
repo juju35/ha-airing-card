@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 - 2026-11-30
+
+### Features
+- `indoor_air_quality`: an indoor descriptive air quality sensor (a BME680's *Slightly polluted*…) shown as Home Assistant words it in the table's *Air quality* row, next to the outdoor index — display only, the verdict still uses the rooms' `iaq` (#7).
+- The outdoor index reads *Good · AQI 46* when it is on the 0–500 scale, so that it is not taken for the rooms' Bosch IAQ.
+
 ## 1.1.1 - 2026-11-29
 
 ### Fixes

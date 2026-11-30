@@ -65,6 +65,8 @@ export default {
     ed_outdoor_humidity: "Външна влажност",
     ed_air_quality: "Качество на външния въздух",
     ed_air_quality_helper: "Atmo France, WAQI или друг сензор за индекс на качеството на въздуха",
+    ed_indoor_air_quality: "Качество на въздуха в помещението (текст)",
+    ed_indoor_air_quality_helper: "Показва се както е в таблицата, до външния индекс — само за показване",
     ed_weather: "Време",
     ed_weather_helper: "Състоянието му показва дъжд и бури",
     ed_rain: "Дъжд",

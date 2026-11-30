@@ -65,6 +65,8 @@ export default {
     ed_outdoor_humidity: "Влажность снаружи",
     ed_air_quality: "Качество воздуха снаружи",
     ed_air_quality_helper: "Atmo France, WAQI или любой датчик индекса качества воздуха",
+    ed_indoor_air_quality: "Качество воздуха в помещении (текст)",
+    ed_indoor_air_quality_helper: "Отображается как есть в таблице рядом с уличным индексом — только отображение",
     ed_weather: "Погода",
     ed_weather_helper: "Её состояние показывает дождь и грозы",
     ed_rain: "Дождь",

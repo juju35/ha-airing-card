@@ -65,6 +65,8 @@ export default {
     ed_outdoor_humidity: "Buitenluchtvochtigheid",
     ed_air_quality: "Buitenluchtkwaliteit",
     ed_air_quality_helper: "Atmo France, WAQI of een andere luchtkwaliteitsindexsensor",
+    ed_indoor_air_quality: "Binnenluchtkwaliteit (tekst)",
+    ed_indoor_air_quality_helper: "Ongewijzigd in de tabel getoond, naast de buitenindex — alleen weergave",
     ed_weather: "Weer",
     ed_weather_helper: "De toestand geeft regen en onweer aan",
     ed_rain: "Regen",

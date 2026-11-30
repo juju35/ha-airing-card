@@ -65,6 +65,8 @@ export default {
     ed_outdoor_humidity: "Спољна влажност",
     ed_air_quality: "Квалитет спољног ваздуха",
     ed_air_quality_helper: "Atmo France, WAQI или било који сензор индекса квалитета ваздуха",
+    ed_indoor_air_quality: "Квалитет унутрашњег ваздуха (текст)",
+    ed_indoor_air_quality_helper: "Приказује се онакав какав јесте у табели, поред спољног индекса — само приказ",
     ed_weather: "Време",
     ed_weather_helper: "Његово стање показује кишу и олује",
     ed_rain: "Киша",
