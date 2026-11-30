@@ -65,6 +65,8 @@ export default {
     ed_outdoor_humidity: "Āra mitrums",
     ed_air_quality: "Āra gaisa kvalitāte",
     ed_air_quality_helper: "Atmo France, WAQI vai jebkurš gaisa kvalitātes indeksa sensors",
+    ed_indoor_air_quality: "Iekštelpu gaisa kvalitāte (teksts)",
+    ed_indoor_air_quality_helper: "Tabulā rādīta tāda, kāda ir, blakus āra indeksam — tikai attēlošanai",
     ed_weather: "Laikapstākļi",
     ed_weather_helper: "To stāvoklis rāda lietu un negaisu",
     ed_rain: "Lietus",

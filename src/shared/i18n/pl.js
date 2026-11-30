@@ -65,6 +65,8 @@ export default {
     ed_outdoor_humidity: "Wilgotność na zewnątrz",
     ed_air_quality: "Jakość powietrza na zewnątrz",
     ed_air_quality_helper: "Atmo France, WAQI lub dowolny czujnik indeksu jakości powietrza",
+    ed_indoor_air_quality: "Jakość powietrza w pomieszczeniu (tekst)",
+    ed_indoor_air_quality_helper: "Wyświetlana bez zmian w tabeli, obok indeksu zewnętrznego — tylko do wyświetlania",
     ed_weather: "Pogoda",
     ed_weather_helper: "Jej stan wskazuje deszcz i burze",
     ed_rain: "Deszcz",

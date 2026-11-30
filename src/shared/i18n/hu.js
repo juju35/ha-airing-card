@@ -65,6 +65,8 @@ export default {
     ed_outdoor_humidity: "Kinti páratartalom",
     ed_air_quality: "Kinti levegőminőség",
     ed_air_quality_helper: "Atmo France, WAQI vagy bármely levegőminőségi index érzékelő",
+    ed_indoor_air_quality: "Beltéri levegőminőség (szöveg)",
+    ed_indoor_air_quality_helper: "Változatlanul jelenik meg a táblázatban, a kinti index mellett — csak megjelenítés",
     ed_weather: "Időjárás",
     ed_weather_helper: "Az állapota mutatja az esőt és a vihart",
     ed_rain: "Eső",

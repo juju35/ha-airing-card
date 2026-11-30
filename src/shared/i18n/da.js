@@ -65,6 +65,8 @@ export default {
     ed_outdoor_humidity: "Udendørs luftfugtighed",
     ed_air_quality: "Udendørs luftkvalitet",
     ed_air_quality_helper: "Atmo France, WAQI eller enhver luftkvalitetsindeks-sensor",
+    ed_indoor_air_quality: "Indendørs luftkvalitet (tekst)",
+    ed_indoor_air_quality_helper: "Vises uændret i tabellen ved siden af udendørsindekset — kun visning",
     ed_weather: "Vejr",
     ed_weather_helper: "Dets tilstand viser regn og uvejr",
     ed_rain: "Regn",

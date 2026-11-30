@@ -65,6 +65,8 @@ export default {
     ed_outdoor_humidity: "Εξωτερική υγρασία",
     ed_air_quality: "Ποιότητα εξωτερικού αέρα",
     ed_air_quality_helper: "Atmo France, WAQI ή οποιοσδήποτε αισθητήρας δείκτη ποιότητας αέρα",
+    ed_indoor_air_quality: "Ποιότητα εσωτερικού αέρα (κείμενο)",
+    ed_indoor_air_quality_helper: "Εμφανίζεται ως έχει στον πίνακα, δίπλα στον εξωτερικό δείκτη — μόνο εμφάνιση",
     ed_weather: "Καιρός",
     ed_weather_helper: "Η κατάστασή του δείχνει βροχή και καταιγίδες",
     ed_rain: "Βροχή",

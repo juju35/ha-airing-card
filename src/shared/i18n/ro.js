@@ -65,6 +65,8 @@ export default {
     ed_outdoor_humidity: "Umiditatea exterioară",
     ed_air_quality: "Calitatea aerului exterior",
     ed_air_quality_helper: "Atmo France, WAQI sau orice senzor de indice al calității aerului",
+    ed_indoor_air_quality: "Calitatea aerului interior (text)",
+    ed_indoor_air_quality_helper: "Afișată ca atare în tabel, lângă indicele exterior — doar afișare",
     ed_weather: "Vremea",
     ed_weather_helper: "Starea ei arată ploaia și furtunile",
     ed_rain: "Ploaie",

@@ -322,3 +322,14 @@ test("the table colours a reading only when it is a reason (room thresholds, par
   const inn = (await make("airing-card", dusty, extHass({ "sensor.office_pm25": "30", "sensor.out_pm25": "8" }))).shadowRoot.innerHTML;
   assert.match(inn, /<span class="tl">PM2.5<\/span><span class="tc warn">30 µg\/m³<\/span>/);
 });
+
+test("table: an indoor descriptive air quality sensor, the outdoor AQI named apart from Bosch's IAQ (#7)", async () => {
+  const hass = makeHass({ "sensor.indoor_aq": "Slightly polluted", "sensor.aqi": "46" });
+  const card = await make("airing-card", { ...CONFIG, air_quality: "sensor.aqi", indoor_air_quality: "sensor.indoor_aq" }, hass);
+  const html = card.shadowRoot.innerHTML;
+  assert.match(html, /<span class="tc">Slightly polluted<\/span>/);
+  assert.match(html, /Good · AQI 46/);
+  // Unavailable: the indoor cell falls back to a dash, the verdict does not change.
+  const off = await make("airing-card", { ...CONFIG, indoor_air_quality: "sensor.indoor_aq" }, makeHass({ "sensor.indoor_aq": "unavailable" }));
+  assert.doesNotMatch(off.shadowRoot.innerHTML, /unavailable/);
+});
