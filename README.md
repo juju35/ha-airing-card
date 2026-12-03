@@ -1,5 +1,6 @@
 # ha-airing-card
 
+<!-- ha-marketplace:exclude-start -->
 [![Marketplace](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/)
 [![HACS Validation](https://github.com/juju35/ha-airing-card/actions/workflows/hacs.yml/badge.svg)](https://github.com/juju35/ha-airing-card/actions/workflows/hacs.yml)
 [![Validate](https://github.com/juju35/ha-airing-card/actions/workflows/validate.yml/badge.svg)](https://github.com/juju35/ha-airing-card/actions/workflows/validate.yml)
@@ -7,6 +8,7 @@
 [![Release](https://img.shields.io/github/v/release/juju35/ha-airing-card)](https://github.com/juju35/ha-airing-card/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/juju35/ha-airing-card/blob/main/LICENSE)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/julienstep9)
+<!-- ha-marketplace:exclude-end -->
 
 <p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-airing-card/main/images/icon.svg" alt="Airing Card" width="120"></p>
 
@@ -56,6 +58,7 @@ The card reads any sensor; these integrations give what it needs:
 | <img src="https://raw.githubusercontent.com/juju35/ha-airing-card/main/images/smart_comfort.png" alt="Smart Comfort" height="16"> | [Smart Comfort](https://github.com/juju35/ha-smart-comfort) (Marketplace) | The rooms (CO₂, humidity, temperature, open windows) and the outdoor readings |
 | <img src="https://raw.githubusercontent.com/juju35/ha-airing-card/main/images/home_assistant.png" alt="" height="16"> | [Timer](https://www.home-assistant.io/integrations/timer/) (built in) | The airing countdown, shared by every dashboard |
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
 ### Via the Marketplace (recommended)
@@ -81,6 +84,7 @@ The Marketplace registers the dashboard resource for you.
    - URL: `/local/ha-airing-card.js`
    - Type: **JavaScript Module**
 4. Clear your browser cache and refresh
+<!-- ha-marketplace:exclude-end -->
 
 ## Configuration
 
