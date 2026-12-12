@@ -97,7 +97,7 @@ export default {
     ed_title_helper: "Prazno: Provetriti sada?",
     row_abs_humidity: "Apsolutna vlažnost",
     row_hcho: "Formaldehid",
-    row_tvoc: "Ukupno VOC",
+    row_tvoc: "Ukupna IOJ",
     row_voc: "VOC indeks",
     row_nox: "NOx indeks",
     row_iaq: "IAQ",

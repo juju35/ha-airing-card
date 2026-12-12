@@ -97,7 +97,7 @@ export default {
     ed_title_helper: "Празно: Проветрити сада?",
     row_abs_humidity: "Апсолутна влажност",
     row_hcho: "Формалдехид",
-    row_tvoc: "Укупно VOC",
+    row_tvoc: "Укупна ИОЈ",
     row_voc: "VOC индекс",
     row_nox: "NOx индекс",
     row_iaq: "IAQ",
