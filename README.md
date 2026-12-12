@@ -35,7 +35,7 @@ A Lovelace card that tells you **whether to air your home right now**: the rooms
 ## Features
 
 - **One answer**: *Good time* (green), *Not ideal* (amber: air briefly), *Not now* (red: keep the windows closed) or *No need* (grey: the air is fine)
-- **Reasons to open**: a room's CO₂ over its threshold, or its humidity when the air outside would dry it (the absolute humidity is compared, not the relative one); formaldehyde, VOC / NOx index or IAQ over theirs; particles (PM1 to PM10) when the air outside holds fewer; or a binary sensor of your own
+- **Reasons to open**: a room's CO₂ over its threshold, or its humidity when the air outside would dry it (the absolute humidity is compared, not the relative one); formaldehyde, TVOC, VOC / NOx index or IAQ over theirs; particles (PM1 to PM10) when the air outside holds fewer; or a binary sensor of your own
 - **Reasons to wait**: moderate or poor outdoor air (an Atmo-style index 1–6 or a US-style AQI 0–500, found from the value), outdoor particles, pollen (a level or a word), rain now or within the next half hour, a storm or recent lightning, wind and gusts, warmer or much hotter air outside, or a binary sensor of your own
 - **Advised time**: 10 min by default, +5 min when CO₂ is very high, 5 min at most when it is cold outside or not ideal — or a time of your own per reason
 - **Missing data is not good air**: a sensor set but unavailable is listed in a *No data* chip, and rooms with no reading at all give *No data* instead of *No need*
@@ -104,6 +104,7 @@ rooms:
   - name: Office
     co2: sensor.office_co2
     hcho: sensor.office_formaldehyde # ppb, ppm, mg/m³ or µg/m³
+    tvoc: sensor.office_tvoc # ppb, ppm, mg/m³ or µg/m³
     voc: sensor.office_voc_index
     nox: sensor.office_nox_index
     iaq: sensor.office_iaq
@@ -147,7 +148,7 @@ type: custom:airing-mini-card
 | `show_title` | boolean | `true` | Both: show the title |
 | `show_subtitle` | boolean | `true` | Both: what to do now under the title (*Yes · 10 min advised*, *7 min left*…) |
 | `navigation_path` | string | | Both: a tap on the header opens this dashboard path |
-| `rooms` | list | | Both, as YAML, per room: `name`, `co2`, `humidity`, `temperature`, `window` (one binary sensor or a list), `hcho` (formaldehyde), `voc` / `nox` (Sensirion indexes), `iaq` (Bosch IAQ or static IAQ), `pm1`, `pm25`, `pm4`, `pm10`, `needs_air` (a binary sensor of your own: on, the room needs air) and `thresholds` (its own, over the card's) |
+| `rooms` | list | | Both, as YAML, per room: `name`, `co2`, `humidity`, `temperature`, `window` (one binary sensor or a list), `hcho` (formaldehyde), `tvoc` (total VOC, compared in µg/m³), `voc` / `nox` (Sensirion indexes), `iaq` (Bosch IAQ or static IAQ), `pm1`, `pm25`, `pm4`, `pm10`, `needs_air` (a binary sensor of your own: on, the room needs air) and `thresholds` (its own, over the card's) |
 | `smart_comfort` | string | `auto` | Both: `auto` (Smart Comfort's rooms when `rooms` is empty), `on` (added to `rooms`) or `off` |
 | `outdoor_temperature` | entity | Smart Comfort's | Both: outdoor temperature sensor |
 | `outdoor_humidity` | entity | | Both: outdoor humidity sensor (to know whether airing would dry a room) |
@@ -166,7 +167,7 @@ type: custom:airing-mini-card
 | `thresholds` | object | | Both, as YAML: any of the thresholds below |
 | `show_table` | boolean | `true` | Both: the indoor / outdoor table |
 | `show_rooms` | boolean | `true` | Both: the room tiles |
-| `show_details` | boolean | `true` | Both: the rooms' other readings (formaldehyde, VOC, NOx, IAQ, particles) on a line of their tile |
+| `show_details` | boolean | `true` | Both: the rooms' other readings (formaldehyde, TVOC, VOC, NOx, IAQ, particles) on a line of their tile |
 | `columns` | number | | Both: room tiles per row (1 to 6; empty: as many as fit) |
 | `illustration` | boolean | `true` | Both: the illustrated header (`false`: the classic header) |
 | `illustration_theme` | string | `auto` | Both: `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
@@ -188,6 +189,7 @@ type: custom:airing-mini-card
 | `cold` | `5` | °C outside under which the airing is 5 minutes at most |
 | `rain_soon` | `30` | Minutes before the next rain under which it is *Not ideal* |
 | `hcho` | `100` | Formaldehyde in µg/m³ (WHO guideline) from which a room needs air — a sensor in ppb, ppm or mg/m³ is converted for the comparison (1 ppb = 1.23 µg/m³) and still shown in its own unit |
+| `tvoc` | `1000` | Total VOC in µg/m³ (the German UBA's precautionary long-term value, RW I) from which a room needs air — a sensor in ppb or ppm is read as toluene (1 ppb = 3.76 µg/m³, 1 ppm = 3760 µg/m³) and one in mg/m³ multiplied by 1000 for the comparison, still shown in its own unit. Not the Sensirion VOC *index*, which stays `voc` |
 | `voc` / `nox` | `250` / `20` | Sensirion VOC / NOx index (100 / 1 on average) from which a room needs air |
 | `iaq` | `150` | Bosch IAQ from which a room needs air |
 | `pm25` / `pm10` | `15` / `45` | µg/m³ indoors (WHO 24 h) from which a room needs air, when the air outside holds fewer |
@@ -242,7 +244,7 @@ Every room can set its own `thresholds` (any of the indoor ones), over the card'
 - **Rooms**: from `rooms`, or from Smart Comfort's room sensors when `rooms` is not set; a room needs air when its CO₂ reaches `co2` (1000 ppm) or its humidity reaches `humidity` (65 %), and drying it only counts when the air outside holds less water (absolute humidity, Magnus formula)
 - **Answer**: *No need* (grey) when no room needs air; *Not now* (red) when a room needs air but the outdoors forbids it (poor air, pollen at `pollen_no`, a storm, a heat wave from `heat`); *Not ideal* (amber, a short airing) when the outdoors only gets in the way (moderate air, pollen at `pollen_meh`, rain now or within `rain_soon` minutes, warmer outside); *Good time* (accent) otherwise
 - **Air quality**: a European-style index (1 to 6, Atmo France) or a US-style AQI (0 to 500, WAQI), told apart by its value; *Not ideal* from 3 / 101 and *Not now* from 4 / 151 unless `thresholds` says otherwise
-- **Other indoor readings**: formaldehyde, the VOC / NOx indexes and IAQ need air from their thresholds, even with CO₂ low; particles only when the air outside holds fewer of the same size (PM1 and PM2.5 against `outdoor_pm25`, PM4 and PM10 against `outdoor_pm10`) — else *More particles outside*
+- **Other indoor readings**: formaldehyde, TVOC, the VOC / NOx indexes and IAQ need air from their thresholds, even with CO₂ low; particles only when the air outside holds fewer of the same size (PM1 and PM2.5 against `outdoor_pm25`, PM4 and PM10 against `outdoor_pm10`) — else *More particles outside*
 - **Your own rules**: a room's `needs_air` binary sensor is a reason to open, `outdoor_unsuitable` a reason not to — any template of yours, with no native support needed
 - **Rain**: the weather's condition, or `rain` as a binary sensor, a rain rate (what falls now) or a next-rain timestamp (a forecast, Météo-France)
 - **No data**: a sensor set but unavailable is named in a *No data* chip (its room, or *Outdoors*); when no room gives any reading, the answer is *No data*, not *No need*

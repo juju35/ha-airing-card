@@ -239,6 +239,36 @@ test("chemical readings: formaldehyde (ppb to µg/m³), VOC and IAQ over their t
   assert.equal(lax.answer, "none");
 });
 
+test("TVOC: a concentration converted to µg/m³ whatever its unit, over its threshold", async () => {
+  const c = { ...CONFIG, rooms: [{ name: "Office", tvoc: "sensor.office_tvoc" }] };
+  const room = (value, cfg = c) => verdict(makeHass({ "sensor.office_tvoc": value }), cfg).rooms[0];
+  // Read as toluene (MW 92.14, 25 °C): 1 ppb = 3.76 µg/m³, 1 ppm = 3760 µg/m³, 1 mg/m³ = 1000 µg/m³.
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 0.01, `${a} != ${b}`);
+  near(room("266").tvoc, 266);
+  near(room(["266", { unit_of_measurement: "ppb" }]).tvoc, 1000.16);
+  near(room(["0.5", { unit_of_measurement: "ppm" }]).tvoc, 1880);
+  near(room(["1.2", { unit_of_measurement: "mg/m³" }]).tvoc, 1200);
+  near(room(["750", { unit_of_measurement: "ug/m³" }]).tvoc, 750);
+  // 1000 µg/m³ by default (the German UBA's precautionary RW I): the reason and the colour follow it, as for formaldehyde.
+  const over = verdict(makeHass({ "sensor.office_tvoc": ["266", { unit_of_measurement: "ppb" }] }), c);
+  assert.deepEqual(json([over.answer, over.rooms[0].over, over.rooms[0].hcho]), ["yes", ["tvoc"], null]);
+  assert.deepEqual(json(over.reasons[0]), { key: "r_chem", level: "warn", rooms: ["Office"] });
+  assert.equal(verdict(makeHass({ "sensor.office_tvoc": "265" }), c).answer, "none");
+  assert.equal(verdict(makeHass({ "sensor.office_tvoc": ["0.9", { unit_of_measurement: "mg/m³" }] }), c).answer, "none");
+  // Its own threshold, over the card's.
+  const lax = { ...CONFIG, rooms: [{ name: "Office", tvoc: "sensor.office_tvoc", thresholds: { tvoc: 2000 } }] };
+  assert.equal(verdict(makeHass({ "sensor.office_tvoc": "1500" }), lax).answer, "none");
+  // No sensor: no reading, no row, no reason.
+  const blind = verdict(makeHass(), { ...CONFIG, rooms: [{ name: "Office", co2: "sensor.office_co2" }] });
+  assert.equal(blind.rooms[0].tvoc, null);
+  assert.equal(blind.reasons.some((r) => r.key === "r_chem"), false);
+  // The row, in its sensor's unit, coloured when it is a reason.
+  const html = (await make("airing-card", c, makeHass({ "sensor.office_tvoc": ["266", { unit_of_measurement: "ppb" }] }))).shadowRoot.innerHTML;
+  assert.match(html, /<span class="tl">TVOC<\/span><span class="tc warn">266 ppb<\/span>/);
+  const calm = (await make("airing-card", c, makeHass({ "sensor.office_tvoc": "300" }))).shadowRoot.innerHTML;
+  assert.match(calm, /<span class="tl">TVOC<\/span><span class="tc">300 µg\/m³<\/span>/);
+});
+
 test("particles: a reason only when the air outside holds fewer", () => {
   const dusty = { ...EXT, outdoor_pm25: "sensor.out_pm25" };
   const inside = verdict(extHass({ "sensor.office_voc": "100", "sensor.office_iaq": "50", "sensor.office_hcho": "10", "sensor.office_pm25": "30", "sensor.out_pm25": "8" }), dusty);
