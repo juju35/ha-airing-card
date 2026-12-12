@@ -4,6 +4,11 @@
 
 ### Features
 - `tvoc`: a room's total VOC *concentration* (a sensor in ppb, ppm, mg/m³ or µg/m³) as a reading of its own, kept apart from the Sensirion VOC *index* (`voc`). It is compared in µg/m³ — ppb and ppm read as toluene (MW 92.14, 25 °C: 1 ppb = 3.76 µg/m³), mg/m³ multiplied by 1000 — and shown in its sensor's unit, in a *TVOC* row and on the room tiles, raising the chemical reason as formaldehyde does when it reaches `thresholds.tvoc` (1000 µg/m³ by default, the German UBA's precautionary RW I).
+- Smart Comfort rooms: their TVOC and formaldehyde (the `tvoc` and `hcho` attributes of its room sensors, already in µg/m³) are read along with CO₂, humidity and temperature, with the same thresholds.
+
+### Fixes
+- Room tiles: the readings under a room carry the same labels as the rows of the table, in the card's language (formerly fixed English acronyms).
+- Concentration units: µg/m³ written with the Greek mu (μ), `ug/m³` and the `m3` spellings are understood.
 
 ## 1.2.2 - 2026-12-12
 

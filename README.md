@@ -55,7 +55,7 @@ The card reads any sensor; these integrations give what it needs:
 | <img src="https://raw.githubusercontent.com/juju35/ha-airing-card/main/images/atmofrance.png" alt="Atmo France" height="16"> | [Atmo France](https://github.com/sebcaps/atmofrance) (Marketplace) | The outdoor air quality index (1 to 6) and the pollen levels |
 | <img src="https://raw.githubusercontent.com/juju35/ha-airing-card/main/images/waqi.png" alt="WAQI" height="16"> | [World Air Quality Index](https://www.home-assistant.io/integrations/waqi/) (built in) | The outdoor AQI (0 to 500) |
 | <img src="https://raw.githubusercontent.com/juju35/ha-airing-card/main/images/meteo_france.png" alt="Météo-France" height="16"> | [Météo-France](https://www.home-assistant.io/integrations/meteo_france/) (built in) | The weather (rain, storms) and the next rain within the hour |
-| <img src="https://raw.githubusercontent.com/juju35/ha-airing-card/main/images/smart_comfort.png" alt="Smart Comfort" height="16"> | [Smart Comfort](https://github.com/juju35/ha-smart-comfort) (Marketplace) | The rooms (CO₂, humidity, temperature, open windows) and the outdoor readings |
+| <img src="https://raw.githubusercontent.com/juju35/ha-airing-card/main/images/smart_comfort.png" alt="Smart Comfort" height="16"> | [Smart Comfort](https://github.com/juju35/ha-smart-comfort) (Marketplace) | The rooms (CO₂, humidity, temperature, TVOC, formaldehyde, open windows) and the outdoor readings |
 | <img src="https://raw.githubusercontent.com/juju35/ha-airing-card/main/images/home_assistant.png" alt="" height="16"> | [Timer](https://www.home-assistant.io/integrations/timer/) (built in) | The airing countdown, shared by every dashboard |
 
 <!-- ha-marketplace:exclude-start -->
