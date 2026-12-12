@@ -386,13 +386,13 @@ class AiringCard extends RcCard {
 
   // A room's chemical readings and particles: [key, text] each.
   _details(r) {
-    const label = { hcho: "HCHO", tvoc: "TVOC", voc: "VOC", nox: "NOx", iaq: "IAQ", pm1: "PM1", pm25: "PM2.5", pm4: "PM4", pm10: "PM10" };
+    // The same labels as the rows of the table, in the card's language.
     return [...AR_CHEM, ...AR_PM]
       .filter((k) => r[k] != null)
       // Non-breaking spaces: a reading never wraps inside itself.
       .map((k) => {
         const v = k === "hcho" || k === "tvoc" ? this._conc(r[`${k}Raw`], r[`${k}Unit`]) : AR_PM.includes(k) ? this._ug(r[k]) : this._num(r[k]);
-        return [k, `${label[k]} ${v}`.replace(/ /g, "\u00a0")];
+        return [k, `${this._t(`row_${k}`)} ${v}`.replace(/ /g, "\u00a0")];
       });
   }
 

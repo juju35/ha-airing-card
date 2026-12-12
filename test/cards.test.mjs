@@ -329,7 +329,7 @@ test("airing times by reason, cut short when not ideal", () => {
 test("full card: the other readings in the tiles, the new rows, the columns and the no-data state", async () => {
   const card = await make("airing-card", { ...EXT, outdoor_pm25: "sensor.out_pm25", columns: 2 }, extHass({ "sensor.out_pm25": "4" }));
   const html = card.shadowRoot.innerHTML;
-  assert.match(html.replace(/\u00a0/g, " "), /<span class="rs3"><span class="hi">HCHO 114 ppb<\/span> · <span class="hi">VOC 349<\/span> · <span>NOx 1<\/span> · <span class="hi">IAQ 150<\/span> · <span>PM2.5 3.3 µg\/m³<\/span><\/span>/);
+  assert.match(html.replace(/\u00a0/g, " "), /<span class="rs3"><span class="hi">Formaldehyde 114 ppb<\/span> · <span class="hi">VOC index 349<\/span> · <span>NOx index 1<\/span> · <span class="hi">IAQ 150<\/span> · <span>PM2.5 3.3 µg\/m³<\/span><\/span>/);
   assert.match(html, /Absolute humidity/);
   assert.match(html, /<span class="tl">Formaldehyde<\/span><span class="tc warn">114 ppb<\/span>/);
   assert.match(html, /<span class="tl">PM2.5<\/span><span class="tc">3.3 µg\/m³<\/span><span class="tc">4 µg\/m³<\/span>/);
