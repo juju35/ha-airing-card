@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0 - 2026-12-12
+
+### Features
+- `tvoc`: a room's total VOC *concentration* (a sensor in ppb, ppm, mg/m³ or µg/m³) as a reading of its own, kept apart from the Sensirion VOC *index* (`voc`). It is compared in µg/m³ — ppb and ppm read as toluene (MW 92.14, 25 °C: 1 ppb = 3.76 µg/m³), mg/m³ multiplied by 1000 — and shown in its sensor's unit, in a *TVOC* row and on the room tiles, raising the chemical reason as formaldehyde does when it reaches `thresholds.tvoc` (1000 µg/m³ by default, the German UBA's precautionary RW I).
+
 ## 1.2.2 - 2026-12-12
 
 ### Fixes

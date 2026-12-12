@@ -241,8 +241,8 @@ class AiringCard extends RcCard {
     return `${this._num(v, 1)} g/m³`;
   }
 
-  // Formaldehyde in its sensor's unit.
-  _hcho(v, unit) {
+  // A concentration (formaldehyde, TVOC) in its sensor's unit.
+  _conc(v, unit) {
     return `${this._num(v, v < 10 ? 1 : 0)} ${unit}`;
   }
 
@@ -328,7 +328,8 @@ class AiringCard extends RcCard {
       ["row_humidity", fmt(i.humidity, (v) => this._pct(v)), fmt(o.humidity, (v) => this._pct(v)), over("humidity")],
       ["row_abs_humidity", fmt(i.abs, (v) => this._gm3(v)), fmt(o.abs, (v) => this._gm3(v)), ""],
       ["row_temperature", fmt(i.temperature, (v) => this._deg(Math.round(v * 10) / 10)), fmt(o.temperature, (v) => this._deg(v)), ""],
-      ["row_hcho", i.hcho != null ? this._hcho(i.hchoRaw, i.hchoUnit) : null, null, over("hcho")],
+      ["row_hcho", i.hcho != null ? this._conc(i.hchoRaw, i.hchoUnit) : null, null, over("hcho")],
+      ["row_tvoc", i.tvoc != null ? this._conc(i.tvocRaw, i.tvocUnit) : null, null, over("tvoc")],
       ["row_voc", fmt(i.voc, (v) => this._num(v)), null, over("voc")],
       ["row_nox", fmt(i.nox, (v) => this._num(v)), null, over("nox")],
       ["row_iaq", fmt(i.iaq, (v) => this._num(v)), null, over("iaq")],
@@ -385,12 +386,12 @@ class AiringCard extends RcCard {
 
   // A room's chemical readings and particles: [key, text] each.
   _details(r) {
-    const label = { hcho: "HCHO", voc: "VOC", nox: "NOx", iaq: "IAQ", pm1: "PM1", pm25: "PM2.5", pm4: "PM4", pm10: "PM10" };
+    const label = { hcho: "HCHO", tvoc: "TVOC", voc: "VOC", nox: "NOx", iaq: "IAQ", pm1: "PM1", pm25: "PM2.5", pm4: "PM4", pm10: "PM10" };
     return [...AR_CHEM, ...AR_PM]
       .filter((k) => r[k] != null)
       // Non-breaking spaces: a reading never wraps inside itself.
       .map((k) => {
-        const v = k === "hcho" ? this._hcho(r.hchoRaw, r.hchoUnit) : AR_PM.includes(k) ? this._ug(r[k]) : this._num(r[k]);
+        const v = k === "hcho" || k === "tvoc" ? this._conc(r[`${k}Raw`], r[`${k}Unit`]) : AR_PM.includes(k) ? this._ug(r[k]) : this._num(r[k]);
         return [k, `${label[k]} ${v}`.replace(/ /g, "\u00a0")];
       });
   }

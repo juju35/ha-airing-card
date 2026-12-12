@@ -8,20 +8,22 @@
 // - yes: a room needs air and nothing outside is against it.
 // Rooms come from the `rooms` list of the config, or from Smart Comfort's room sensors (their readings are in their
 // attributes), and the outdoors from its own options, or from Smart Comfort's alerts sensor.
-// Besides CO₂ and humidity, a room can give chemical readings (formaldehyde, VOC / NOx index, IAQ), particles (PM1 to
+// Besides CO₂ and humidity, a room can give chemical readings (formaldehyde, TVOC, VOC / NOx index, IAQ), particles (PM1 to
 // PM10, a reason only when the air outside holds fewer) and a binary sensor of its own saying it needs air; the
 // outdoors can add wind and gusts, particles, lightning and a binary sensor saying it is unsuitable.
 
 // The thresholds, each one overridable in the config's `thresholds`. `aqi_meh` / `aqi_no` depend on the index's
 // scale when unset: a European-style index (1 to 6, Atmo France) or a US-style AQI (0 to 500, WAQI).
-// Indoors: formaldehyde in µg/m³ (WHO: 100), the Sensirion VOC / NOx indexes (100 / 1 on average), Bosch's IAQ (151:
-// moderately polluted), PM2.5 / PM10 in µg/m³ (WHO 24 h: 15 / 45); PM1 and PM4 only count with a threshold set.
+// Indoors: formaldehyde in µg/m³ (WHO: 100), TVOC in µg/m³ (German UBA's precautionary RW I: 1000), the Sensirion
+// VOC / NOx indexes (100 / 1 on average), Bosch's IAQ (151: moderately polluted), PM2.5 / PM10 in µg/m³ (WHO 24 h:
+// 15 / 45); PM1 and PM4 only count with a threshold set.
 // Outdoors: particles in µg/m³, wind and gusts in km/h, and how long a lightning strike is recent (min).
 export const AR_THRESHOLDS = {
   co2: 1000,
   co2_high: 1400,
   humidity: 65,
   hcho: 100,
+  tvoc: 1000,
   voc: 250,
   nox: 20,
   iaq: 150,
@@ -44,7 +46,7 @@ export const AR_THRESHOLDS = {
   lightning_recent: 30,
 };
 // A room's chemical readings and its particles, in the order they are shown.
-export const AR_CHEM = ["hcho", "voc", "nox", "iaq"];
+export const AR_CHEM = ["hcho", "tvoc", "voc", "nox", "iaq"];
 export const AR_PM = ["pm1", "pm25", "pm4", "pm10"];
 // Every reading a room of the config can have (an entity id each).
 export const AR_READINGS = ["co2", "humidity", "temperature", ...AR_CHEM, ...AR_PM];
@@ -76,6 +78,14 @@ export const arHcho = (hass, id) => {
   if (v == null) return null;
   const u = arUnit(hass, id);
   return u === "ppb" ? v * 1.23 : u === "ppm" ? v * 1230 : u === "mg/m³" || u === "mg/m3" ? v * 1000 : v;
+};
+
+// Total VOC in µg/m³, whatever its unit: ppb and ppm are read as toluene (MW 92.14) at 25 °C, 1 ppb = 3.76 µg/m³.
+export const arTvoc = (hass, id) => {
+  const v = arNum(hass, id);
+  if (v == null) return null;
+  const u = arUnit(hass, id);
+  return u === "ppb" ? v * 3.76 : u === "ppm" ? v * 3760 : u === "mg/m³" || u === "mg/m3" ? v * 1000 : v;
 };
 
 // A speed in km/h, whatever its unit (m/s, mph, knots; km/h when unset).
@@ -180,18 +190,20 @@ export const arSmartOutdoor = (hass) => {
   return { temperature: arAttr(a.outdoor_temperature), air: arAttr(a.outdoor_air_quality) };
 };
 
-// A room of the config: { name, co2, humidity, temperature, hcho, voc, nox, iaq, pm1, pm25, pm4, pm10, window,
+// A room of the config: { name, co2, humidity, temperature, hcho, tvoc, voc, nox, iaq, pm1, pm25, pm4, pm10, window,
 // needs_air, thresholds } (entity ids; window one or a list; thresholds its own, over the card's). `missing`: a
-// reading set but unavailable; `hchoRaw` / `hchoUnit`: formaldehyde as its sensor gives it (compared in µg/m³, shown
-// in its own unit).
+// reading set but unavailable; `hchoRaw` / `hchoUnit` and `tvocRaw` / `tvocUnit`: formaldehyde and TVOC as their
+// sensor gives them (compared in µg/m³, shown in their own unit).
 export const arRoom = (hass, r) => {
   const id = AR_READINGS.map((k) => r[k]).find(Boolean) || (Array.isArray(r.window) ? r.window[0] : r.window) || r.needs_air || null;
   const name = r.name || (id && hass.states[id]?.attributes?.friendly_name) || id || "";
   const room = { id, name, open: arOpen(hass, r.window), custom: arFlag(hass, r.needs_air), thresholds: r.thresholds, missing: [] };
-  room.hchoRaw = arNum(hass, r.hcho);
-  room.hchoUnit = hass.states[r.hcho]?.attributes?.unit_of_measurement || "µg/m³";
+  for (const k of ["hcho", "tvoc"]) {
+    room[`${k}Raw`] = arNum(hass, r[k]);
+    room[`${k}Unit`] = hass.states[r[k]]?.attributes?.unit_of_measurement || "µg/m³";
+  }
   for (const k of AR_READINGS) {
-    room[k] = k === "hcho" ? arHcho(hass, r[k]) : arNum(hass, r[k]);
+    room[k] = k === "hcho" ? arHcho(hass, r[k]) : k === "tvoc" ? arTvoc(hass, r[k]) : arNum(hass, r[k]);
     if (r[k] && room[k] == null) room.missing.push(k);
   }
   if (r.needs_air && room.custom == null) room.missing.push("needs_air");
@@ -242,9 +254,11 @@ export const arEvaluate = (hass, c, now) => {
   }
   const indoor = { co2: arMax(known("co2")), humidity: arMax(known("humidity")), temperature: meanT, abs: arMax(known("abs")) };
   for (const k of [...AR_CHEM, ...AR_PM]) indoor[k] = arMax(known(k));
-  // Formaldehyde shown as the sensor of the room with the most gives it.
-  const top = indoor.hcho != null ? rooms.find((r) => r.hcho === indoor.hcho) : null;
-  if (top) Object.assign(indoor, { hchoRaw: top.hchoRaw, hchoUnit: top.hchoUnit });
+  // Formaldehyde and TVOC shown as the sensor of the room with the most gives them.
+  for (const k of ["hcho", "tvoc"]) {
+    const top = indoor[k] != null ? rooms.find((r) => r[k] === indoor[k]) : null;
+    if (top) Object.assign(indoor, { [`${k}Raw`]: top[`${k}Raw`], [`${k}Unit`]: top[`${k}Unit`] });
+  }
   for (const r of rooms) {
     const rt = { ...t, ...(r.thresholds || {}) };
     r.needs = [];
