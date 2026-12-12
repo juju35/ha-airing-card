@@ -170,14 +170,30 @@ export const arRain = (hass, c, now, soon) => {
 };
 
 // Smart Comfort's room sensors (enum sensors of the smart_comfort platform with a `room_name`): one room each, its
-// readings from the attributes.
+// readings from the attributes (CO₂, humidity, temperature, TVOC, formaldehyde).
 export const arSmartRooms = (hass) =>
   Object.keys(hass.states)
     .filter((id) => id.startsWith("sensor.") && hass.entities?.[id]?.platform === "smart_comfort" && hass.states[id].attributes?.room_name != null)
     .map((id) => {
       const a = hass.states[id].attributes;
       const open = Array.isArray(a.open) ? a.open.length > 0 : a.open == null ? null : !!a.open;
-      return { id, name: a.room_name, co2: arAttr(a.co2), humidity: arAttr(a.humidity), temperature: arAttr(a.temperature), open };
+      // TVOC and formaldehyde: already in µg/m³ (Smart Comfort converts its sensors' units).
+      const tvoc = arAttr(a.tvoc);
+      const hcho = arAttr(a.hcho);
+      return {
+        id,
+        name: a.room_name,
+        co2: arAttr(a.co2),
+        humidity: arAttr(a.humidity),
+        temperature: arAttr(a.temperature),
+        tvoc,
+        tvocRaw: tvoc,
+        tvocUnit: "µg/m³",
+        hcho,
+        hchoRaw: hcho,
+        hchoUnit: "µg/m³",
+        open,
+      };
     });
 
 const arAttr = (v) => (v == null || !Number.isFinite(Number(v)) ? null : Number(v));

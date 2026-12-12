@@ -129,6 +129,22 @@ test("Smart Comfort: its room sensors and its outdoor readings when the config h
   assert.equal(ar.arRooms(hass, { rooms: [{ name: "Hall", co2: "sensor.bedroom_co2" }], smart_comfort: true }).length, 2);
 });
 
+test("Smart Comfort: the TVOC and formaldehyde of its rooms, in µg/m³", () => {
+  const hass = makeHass(
+    {
+      "sensor.sc_office": ["tvoc_high", { room_name: "Office", co2: 600, tvoc: 1250, hcho: 40, open: [] }],
+      "sensor.sc_hall": ["ok", { room_name: "Hall", co2: 500 }],
+    },
+    { entities: { "sensor.sc_office": { platform: "smart_comfort" }, "sensor.sc_hall": { platform: "smart_comfort" } } },
+  );
+  const [office, hall] = ar.arRooms(hass, {});
+  assert.deepEqual(json([office.tvoc, office.tvocUnit, office.hcho, office.hchoUnit]), [1250, "µg/m³", 40, "µg/m³"]);
+  assert.deepEqual(json([hall.tvoc, hall.hcho]), [null, null]);
+  const v = verdict(hass, {});
+  const room = v.rooms.find((r) => r.name === "Office");
+  assert.deepEqual(json(room.over), ["tvoc"]);
+});
+
 test("full card: the answer in the header, the table, the reasons, the rooms and the button", async () => {
   const card = await make("airing-card");
   const html = card.shadowRoot.innerHTML;
