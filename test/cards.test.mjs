@@ -333,3 +333,36 @@ test("table: an indoor descriptive air quality sensor, the outdoor AQI named apa
   const off = await make("airing-card", { ...CONFIG, indoor_air_quality: "sensor.indoor_aq" }, makeHass({ "sensor.indoor_aq": "unavailable" }));
   assert.doesNotMatch(off.shadowRoot.innerHTML, /unavailable/);
 });
+
+test("an editor drawn before its language's translations were in is relabelled once they are (same config)", () => {
+  const fr = ar.AR_I18N.fr;
+  const saved = { ...fr };
+  // The French texts not loaded yet: the table holds none of its own (English shows through).
+  for (const k of Object.keys(fr)) delete fr[k];
+  try {
+    const ed = new (ar.customElements.get("airing-card-editor"))();
+    const config = { type: "custom:airing-card", language: "fr" };
+    ed.setConfig(config);
+    ed.hass = makeHass();
+    const form = ed.children[0];
+    const first = form.schema;
+    const label = form.computeLabel;
+    Object.assign(fr, saved);
+    // The redraw of the split translations: setConfig with the same config object.
+    ed.setConfig(config);
+    assert.notEqual(form.schema, first, "schema rebuilt");
+    assert.notEqual(form.computeLabel, label, "label function set again");
+  } finally {
+    Object.assign(fr, saved);
+  }
+});
+
+test("charter: no filled button, 10 px tiles", () => {
+  const css = cards["airing-card"].styles.replace(/\/\*[\s\S]*?\*\//g, "");
+  const rule = (sel) => css.match(new RegExp(`(?:^|[}\\s])${sel.replace(/[.()]/g, "\\$&")} \\{([^}]*)\\}`))?.[1] ?? "";
+  assert.match(rule(".go"), /background: transparent;/);
+  assert.match(rule(".go"), /border: 1px solid color-mix\(in srgb, var\(--c\) 60%, transparent\)/);
+  assert.match(rule(".go"), /border-radius: 18px;/);
+  assert.match(rule(".go"), /font-size: 13px; font-weight: 500;/);
+  assert.match(rule(".rt"), /border-radius: 10px;/);
+});
