@@ -458,7 +458,7 @@ class AiringCard extends RcCard {
     .tt .title { flex: none; }
     .subt { font-size: 12px; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     :host([hide-title]) .head .tt { visibility: hidden; }
-    .box { margin-top: 10px; border-radius: 12px; padding: 10px 12px; background: var(--secondary-background-color, rgba(127,127,127,.08)); }
+    .box { margin-top: 10px; border-radius: 10px; padding: 10px 12px; background: var(--secondary-background-color, rgba(127,127,127,.08)); }
     .none { font-size: 13px; color: var(--secondary-text-color); }
     /* The indoor / outdoor table. */
     .tbl { margin-top: 12px; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); border-radius: 12px; overflow: hidden;
@@ -481,7 +481,7 @@ class AiringCard extends RcCard {
     /* The rooms: calm tiles (neutral background, tinted icon badge, the state in colour, a state dot). */
     .rooms { margin-top: 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
     .rt { all: unset; box-sizing: border-box; position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px;
-          border-radius: 12px; background: var(--secondary-background-color, rgba(127,127,127,.08)); }
+          border-radius: 10px; background: var(--secondary-background-color, rgba(127,127,127,.08)); }
     .rt[data-id] { cursor: pointer; }
     .rt:focus-visible, .go:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
     .ri { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--t);
@@ -495,13 +495,14 @@ class AiringCard extends RcCard {
     .rs3 .hi { font-weight: 600; color: color-mix(in srgb, var(--rc-warn) 60%, var(--primary-text-color, #212121)); }
     ha-card.dk .rs3 .hi { color: color-mix(in srgb, var(--rc-warn) 55%, #fff); }
     .rd { position: absolute; top: 8px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--t); }
-    /* Under the rooms: the windows, and the outlined button that times the airing. */
+    /* Under the rooms: the windows, and the outlined button that times the airing (the block's main action: an outline in
+       the answer's colour on a see-through face, ha-* charter). */
     .foot { margin-top: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .fw { flex: 1 1 auto; min-width: 0; font-size: 12.5px; color: var(--secondary-text-color); }
-    .go { all: unset; box-sizing: border-box; flex: none; cursor: pointer; min-height: 32px; padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 600;
-          border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); color: color-mix(in srgb, var(--c) 60%, var(--primary-text-color, #212121)); }
-    .go:hover { background: color-mix(in srgb, var(--c) 10%, transparent); }
-    ha-card.dk .go { color: color-mix(in srgb, var(--c) 55%, #fff); }
+    .go { all: unset; box-sizing: border-box; flex: none; cursor: pointer; min-height: 32px; padding: 6px 14px; border-radius: 18px; font-size: 13px; font-weight: 500;
+          background: transparent; border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); color: color-mix(in srgb, var(--c) 40%, var(--primary-text-color, #212121)); }
+    .go:hover { background: color-mix(in srgb, var(--c) 8%, transparent); border-color: color-mix(in srgb, var(--c) 40%, transparent); }
+    ha-card.dk .go { color: color-mix(in srgb, var(--c) 40%, #fff); }
     /* Illustrated header (banner): 90 px, edge to edge, the title on a pale green wall, the window at the right, a 10 px
        floor strip at the bottom. The badge's icon is in the answer's colour, by day and night. */
     .banner { position: relative; display: flex; height: 90px; margin: -12px -12px 0; overflow: hidden;

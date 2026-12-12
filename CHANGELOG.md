@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.2 - 2026-12-12
+
+### Fixes
+- Translations: a card built before its language file had loaded (masonry view, cached view, cold start of the companion app) is now redrawn in its language too, attached to the page or not. A language file that fails to load is fetched again (after 1, 2, 4, 8 then 16 s), and the language picked in Home Assistant is preloaded along with the page's. The visual editors relabel their fields once the translations are in.
+- Airing button: the outline and text of the ha-* charter (60 % / 40 % of the answer's colour, see-through face, 18 px radius, 13 px medium text, same height); the room tiles and the summary box use the 10 px tile radius.
+
 ## 1.2.1 - 2026-12-10
 
 ### Fixes
