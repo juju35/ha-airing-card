@@ -265,6 +265,10 @@ test("TVOC: a concentration converted to µg/m³ whatever its unit, over its thr
   near(room(["0.5", { unit_of_measurement: "ppm" }]).tvoc, 1880);
   near(room(["1.2", { unit_of_measurement: "mg/m³" }]).tvoc, 1200);
   near(room(["750", { unit_of_measurement: "ug/m³" }]).tvoc, 750);
+  near(room(["750", { unit_of_measurement: "μg/m³" }]).tvoc, 750);
+  near(room(["750", { unit_of_measurement: "µg/m3" }]).tvoc, 750);
+  near(room(["1.2", { unit_of_measurement: "mg/m3" }]).tvoc, 1200);
+  near(room(["266", { unit_of_measurement: " PPB " }]).tvoc, 1000.16);
   // 1000 µg/m³ by default (the German UBA's precautionary RW I): the reason and the colour follow it, as for formaldehyde.
   const over = verdict(makeHass({ "sensor.office_tvoc": ["266", { unit_of_measurement: "ppb" }] }), c);
   assert.deepEqual(json([over.answer, over.rooms[0].over, over.rooms[0].hcho]), ["yes", ["tvoc"], null]);

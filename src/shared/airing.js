@@ -70,14 +70,21 @@ export const arNum = (hass, id, attr) => {
 };
 
 // The unit of an entity, lower case ("" when it has none).
-const arUnit = (hass, id) => String(hass.states[id]?.attributes?.unit_of_measurement || "").toLowerCase();
+// A sensor's unit, lower case, the Greek mu read as the micro sign and m3 as m³ (µg/m3, μg/m³, ug/m³ alike).
+const arUnit = (hass, id) =>
+  String(hass.states[id]?.attributes?.unit_of_measurement || "")
+    .trim()
+    .toLowerCase()
+    .replace(/μ/g, "µ")
+    .replace(/^ug\//, "µg/")
+    .replace(/m3$/, "m³");
 
 // Formaldehyde in µg/m³, whatever its unit (ppb and ppm at 25 °C: 1 ppb = 1.23 µg/m³).
 export const arHcho = (hass, id) => {
   const v = arNum(hass, id);
   if (v == null) return null;
   const u = arUnit(hass, id);
-  return u === "ppb" ? v * 1.23 : u === "ppm" ? v * 1230 : u === "mg/m³" || u === "mg/m3" ? v * 1000 : v;
+  return u === "ppb" ? v * 1.23 : u === "ppm" ? v * 1230 : u === "mg/m³" ? v * 1000 : v;
 };
 
 // Total VOC in µg/m³, whatever its unit: ppb and ppm are read as toluene (MW 92.14) at 25 °C, 1 ppb = 3.76 µg/m³.
@@ -85,7 +92,7 @@ export const arTvoc = (hass, id) => {
   const v = arNum(hass, id);
   if (v == null) return null;
   const u = arUnit(hass, id);
-  return u === "ppb" ? v * 3.76 : u === "ppm" ? v * 3760 : u === "mg/m³" || u === "mg/m3" ? v * 1000 : v;
+  return u === "ppb" ? v * 3.76 : u === "ppm" ? v * 3760 : u === "mg/m³" ? v * 1000 : v;
 };
 
 // A speed in km/h, whatever its unit (m/s, mph, knots; km/h when unset).
