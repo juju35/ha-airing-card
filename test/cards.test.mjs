@@ -190,6 +190,23 @@ test("mini card: the answer, the time and the main reason on two lines", async (
   assert.match(card.shadowRoot.innerHTML, /class="tbl"/);
 });
 
+test("mini card: illustration false is plain collapsed and zoomed, true or omitted keeps the banner", async () => {
+  for (const extra of [{}, { illustration: true }]) {
+    const c = await make("airing-mini-card", { ...CONFIG, ...extra }, makeHass({ "weather.home": "rainy" }));
+    assert.match(c.shadowRoot.innerHTML, /class="banner/, JSON.stringify(extra));
+  }
+  const card = await make("airing-mini-card", { ...CONFIG, ...{ illustration: false } }, makeHass({ "weather.home": "rainy" }));
+  const html = card.shadowRoot.innerHTML;
+  assert.doesNotMatch(html, /class="banner/, "no banner collapsed");
+  assert.match(html, /<div class="mini">/);
+  assert.match(html, /<span class="st" title="Not ideal">/);
+  card._zoomed = true;
+  card._sig = null;
+  card._render();
+  assert.doesNotMatch(card.shadowRoot.innerHTML, /class="banner/, "no banner zoomed");
+  assert.match(card.shadowRoot.innerHTML, /class="tbl"/);
+});
+
 test("the rooms open their entity's details", async () => {
   const card = await make("airing-card");
   const events = [];

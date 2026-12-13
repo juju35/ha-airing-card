@@ -632,7 +632,15 @@ rcRegister(AiringCard, AiringCardEditor, "Airing Card", "Whether to air the home
 // ── Mini card ────────────────────────────────────────────────────────────────
 // The answer on two lines: the title and the answer, then the advised time and the main reason, and the window at the
 // right of the banner; the zoom button opens the full card in place.
-class AiringMiniCard extends rcMini(AiringCard, "airing-mini-card", "") {
+class AiringMiniCard extends rcMini(
+  AiringCard,
+  "airing-mini-card",
+  `
+    /* \`illustration: false\`: the line under the title, written like a chip of the plain mini card. */
+    .mini .rs > .subt { min-width: 0; max-width: 100%; box-sizing: border-box; padding: 0 5px 0 4px; font-size: 12px; font-weight: 500; line-height: 24px;
+                        color: var(--primary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  `,
+) {
   getCardSize() {
     return this._zoomed ? super.getCardSize() : 1;
   }
@@ -645,6 +653,11 @@ class AiringMiniCard extends rcMini(AiringCard, "airing-mini-card", "") {
     const text = [this._sub(m), main ? this._reason(main) : ""].filter(Boolean).join(" · ");
     const line = `<div class="subt" title="${rcEsc(text)}">${rcEsc(text)}</div>`;
     const c = this._config;
+    // `illustration: false`: the plain mini card, like the full card's plain header.
+    if (c.illustration === false) {
+      this._paintMini({ level: m.state, icon: AR_ICONS[m.state], status: this._t(`st_${m.state}`), chips: line, cls: dark ? " dk" : "" });
+      return;
+    }
     rcMorph(this.shadowRoot, `<style>${RC_BASE_STYLES}${this.constructor.styles}</style>
       <ha-card class="lvl-${m.state} bn${dark ? " dk" : ""}">${this._banner(m, line, this._scene(m), this._t(`st_${m.state}`))}</ha-card>`);
     this._rewire();

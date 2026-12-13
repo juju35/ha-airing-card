@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1 - 2026-12-13
+
+### Fixes
+- Mini card: `illustration: false` now applies to the collapsed view too. Only the expanded view honoured it: the collapsed card kept the illustrated header. It now shows the plain compact header — the state badge, the title, the status and the line with the answer and its main reason — and the zoom button works as before.
+
 ## 1.3.0 - 2026-12-12
 
 ### Features
