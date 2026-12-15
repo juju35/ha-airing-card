@@ -190,6 +190,7 @@ export const arSmartRooms = (hass) =>
       return {
         id,
         name: a.room_name,
+        roomId: a.room_id ?? null,
         co2: arAttr(a.co2),
         humidity: arAttr(a.humidity),
         temperature: arAttr(a.temperature),
@@ -233,12 +234,25 @@ export const arRoom = (hass, r) => {
   return room;
 };
 
-// Every room: the config's, then Smart Comfort's (with `smart_comfort: auto` only when the config lists none).
+// `excluded_areas`: a room left out when one of the list (area ids or names, any case) is its name, its Smart Comfort
+// room id, or the area of its entity (the entity's own area or its device's), by id or by name.
+const arKey = (v) => String(v ?? "").trim().toLowerCase();
+export const arExcluded = (hass, c, room) => {
+  const list = (Array.isArray(c.excluded_areas) ? c.excluded_areas : c.excluded_areas ? [c.excluded_areas] : []).map(arKey).filter(Boolean);
+  if (!list.length) return false;
+  const ent = room.id ? hass.entities?.[room.id] : null;
+  const area = ent?.area_id || (ent?.device_id && hass.devices?.[ent.device_id]?.area_id) || null;
+  const keys = [room.name, room.roomId, area, area && hass.areas?.[area]?.name].map(arKey).filter(Boolean);
+  return keys.some((k) => list.includes(k));
+};
+
+// Every room: the config's, then Smart Comfort's (with `smart_comfort: auto` only when the config lists none), less
+// those of `excluded_areas`.
 export const arRooms = (hass, c) => {
   const own = (c.rooms || []).map((r) => arRoom(hass, r));
   const sc = c.smart_comfort === true || (c.smart_comfort !== false && !own.length) ? arSmartRooms(hass) : [];
   const names = new Set(own.map((r) => r.name));
-  return [...own, ...sc.filter((r) => !names.has(r.name))];
+  return [...own, ...sc.filter((r) => !names.has(r.name))].filter((r) => !arExcluded(hass, c, r));
 };
 
 const arMean = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : null);

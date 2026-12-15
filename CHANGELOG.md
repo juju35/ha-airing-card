@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0 - 2026-12-15
+
+### Features
+- `excluded_areas` (YAML only): a list of area ids or names (any case) whose rooms are left out of the card and of the verdict — handy for Smart Comfort rooms with nothing to air (staircase, garage, hallway). A room is matched by its name, its Smart Comfort room id or the area of its entity (or of its entity's device). Unset or empty, every room shows as before.
+
 ## 1.3.1 - 2026-12-13
 
 ### Fixes

@@ -129,6 +129,43 @@ test("Smart Comfort: its room sensors and its outdoor readings when the config h
   assert.equal(ar.arRooms(hass, { rooms: [{ name: "Hall", co2: "sensor.bedroom_co2" }], smart_comfort: true }).length, 2);
 });
 
+test("excluded_areas: rooms left out by area id or name, any case", () => {
+  const hass = makeHass(
+    {
+      "sensor.sc_kitchen": ["co2", { room_name: "Kitchen", room_id: "kitchen", co2: 1310 }],
+      "sensor.sc_stairs": ["ok", { room_name: "Staircase", room_id: "staircase" }],
+      "sensor.sc_garage": ["ok", { room_name: "Garage", room_id: "garage" }],
+      "sensor.sc_hall": ["ok", { room_name: "Hall", room_id: "hall" }],
+    },
+    {
+      areas: { living: { name: "Living room" }, entry: { name: "Entrance" } },
+      devices: { dev_hall: { area_id: "entry" } },
+      entities: {
+        "sensor.living_co2": { area_id: "living" },
+        "sensor.sc_kitchen": { platform: "smart_comfort" },
+        "sensor.sc_stairs": { platform: "smart_comfort" },
+        "sensor.sc_garage": { platform: "smart_comfort" },
+        "sensor.sc_hall": { platform: "smart_comfort", device_id: "dev_hall" },
+      },
+    },
+  );
+  const names = (c) => ar.arRooms(hass, c).map((r) => r.name);
+  // Unset or empty: every room, as before.
+  assert.deepEqual(json(names({})), ["Kitchen", "Staircase", "Garage", "Hall"]);
+  assert.deepEqual(json(names({ excluded_areas: [] })), ["Kitchen", "Staircase", "Garage", "Hall"]);
+  // By room id or name (any case), and by the area of the entity's device (id or name).
+  assert.deepEqual(json(names({ excluded_areas: ["staircase", " GARAGE "] })), ["Kitchen", "Hall"]);
+  assert.deepEqual(json(names({ excluded_areas: ["entrance"] })), ["Kitchen", "Staircase", "Garage"]);
+  assert.deepEqual(json(names({ excluded_areas: ["entry"] })), ["Kitchen", "Staircase", "Garage"]);
+  // A room of the config: by its name, or by the area of its first entity.
+  const rooms = [{ name: "Lounge", co2: "sensor.living_co2" }, { name: "Bedroom", co2: "sensor.bedroom_co2" }];
+  assert.deepEqual(json(names({ rooms, excluded_areas: ["Living room"] })), ["Bedroom"]);
+  assert.deepEqual(json(names({ rooms, excluded_areas: "bedroom" })), ["Lounge"]);
+  // Excluded rooms count for nothing in the verdict: the kitchen's CO₂ no longer asks for air.
+  assert.equal(verdict(hass, {}).answer, "yes");
+  assert.equal(verdict(hass, { excluded_areas: ["kitchen", "staircase", "garage", "hall"] }).answer, "none");
+});
+
 test("Smart Comfort: the TVOC and formaldehyde of its rooms, in µg/m³", () => {
   const hass = makeHass(
     {

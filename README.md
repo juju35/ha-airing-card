@@ -88,7 +88,7 @@ The Marketplace registers the dashboard resource for you.
 
 ## Configuration
 
-Every option is in the visual editor; `rooms` and `thresholds` are written as YAML in its advanced section. In YAML:
+Every option but `excluded_areas` (YAML only) is in the visual editor; `rooms` and `thresholds` are written as YAML in its advanced section. In YAML:
 
 ```yaml
 type: custom:airing-card
@@ -130,6 +130,12 @@ columns: 3
 # With the Smart Comfort integration: its rooms and outdoor readings, nothing else to set
 type: custom:airing-card
 
+# Smart Comfort's rooms, less a few with nothing to air (area ids or names)
+type: custom:airing-card
+excluded_areas:
+  - staircase
+  - Garage
+
 # Stricter thresholds, a longer airing for chemical readings
 type: custom:airing-card
 thresholds:
@@ -150,6 +156,7 @@ type: custom:airing-mini-card
 | `navigation_path` | string | | Both: a tap on the header opens this dashboard path |
 | `rooms` | list | | Both, as YAML, per room: `name`, `co2`, `humidity`, `temperature`, `window` (one binary sensor or a list), `hcho` (formaldehyde), `tvoc` (total VOC, compared in µg/m³), `voc` / `nox` (Sensirion indexes), `iaq` (Bosch IAQ or static IAQ), `pm1`, `pm25`, `pm4`, `pm10`, `needs_air` (a binary sensor of your own: on, the room needs air) and `thresholds` (its own, over the card's) |
 | `smart_comfort` | string | `auto` | Both: `auto` (Smart Comfort's rooms when `rooms` is empty), `on` (added to `rooms`) or `off` |
+| `excluded_areas` | list | | Both, YAML only: rooms left out of the card and of the verdict — area ids or names (any case), matched against a room's name, its Smart Comfort room id and the area of its entity or device |
 | `outdoor_temperature` | entity | Smart Comfort's | Both: outdoor temperature sensor |
 | `outdoor_humidity` | entity | | Both: outdoor humidity sensor (to know whether airing would dry a room) |
 | `air_quality` | entity | Smart Comfort's | Both: outdoor air quality index (1–6 or 0–500; a 0–500 value is shown as *AQI*, apart from the rooms' Bosch *IAQ*) |
@@ -241,7 +248,7 @@ Every room can set its own `thresholds` (any of the indoor ones), over the card'
 
 ## How it works
 
-- **Rooms**: from `rooms`, or from Smart Comfort's room sensors when `rooms` is not set; a room needs air when its CO₂ reaches `co2` (1000 ppm) or its humidity reaches `humidity` (65 %), and drying it only counts when the air outside holds less water (absolute humidity, Magnus formula)
+- **Rooms**: from `rooms`, or from Smart Comfort's room sensors when `rooms` is not set, less those of `excluded_areas`; a room needs air when its CO₂ reaches `co2` (1000 ppm) or its humidity reaches `humidity` (65 %), and drying it only counts when the air outside holds less water (absolute humidity, Magnus formula)
 - **Answer**: *No need* (grey) when no room needs air; *Not now* (red) when a room needs air but the outdoors forbids it (poor air, pollen at `pollen_no`, a storm, a heat wave from `heat`); *Not ideal* (amber, a short airing) when the outdoors only gets in the way (moderate air, pollen at `pollen_meh`, rain now or within `rain_soon` minutes, warmer outside); *Good time* (accent) otherwise
 - **Air quality**: a European-style index (1 to 6, Atmo France) or a US-style AQI (0 to 500, WAQI), told apart by its value; *Not ideal* from 3 / 101 and *Not now* from 4 / 151 unless `thresholds` says otherwise
 - **Other indoor readings**: formaldehyde, TVOC, the VOC / NOx indexes and IAQ need air from their thresholds, even with CO₂ low; particles only when the air outside holds fewer of the same size (PM1 and PM2.5 against `outdoor_pm25`, PM4 and PM10 against `outdoor_pm10`) — else *More particles outside*
