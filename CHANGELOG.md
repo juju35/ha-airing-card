@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.1 - 2026-12-16
+
+### Fixes
+- Accept `pm2_5` and `pm10` as aliases for outdoor particle sensors. The existing `outdoor_pm25` and `outdoor_pm10` settings take precedence. Unavailable sensors are reported with either spelling (#21).
+
 ## 1.4.0 - 2026-12-15
 
 ### Features
