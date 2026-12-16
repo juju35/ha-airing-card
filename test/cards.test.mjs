@@ -276,6 +276,12 @@ test("the editor writes only what differs from the defaults", () => {
   const form = ed.children[0];
   const names = form.schema.flatMap((s) => (s.schema ? s.schema.map((x) => x.name) : [s.name]));
   for (const n of ["outdoor_temperature", "air_quality", "weather", "rain", "pollen", "outdoor_pm25", "wind", "lightning", "outdoor_unsuitable", "timer", "duration", "columns", "smart_comfort", "show_details", "rooms", "thresholds", "durations", "language"]) assert.ok(names.includes(n), n);
+  // The built-in WAQI sensors carry no device_class, so the PM pickers must not filter on it.
+  for (const n of ["outdoor_pm25", "outdoor_pm10"]) {
+    const field = form.schema.find((s) => s.name === n);
+    assert.ok(field, n);
+    assert.equal(field.selector.entity.device_class, undefined, n);
+  }
   let out;
   ed.dispatchEvent = (e) => (out = e.detail.config);
   form.listeners["value-changed"]({ detail: { value: { type: "custom:airing-card", duration: 10, smart_comfort: "auto", weather: "weather.home" } } });
