@@ -135,5 +135,7 @@ export default {
     ed_show_details: "Остала мерења просторија",
     ed_durations: "Трајања проветравања (YAML)",
     ed_durations_helper: "Минути по разлогу — кључеви: co2, co2_high, humid, chemical, particles, custom, short",
+    ed_combined_outdoor_air_quality: "Комбинуј спољашњи AQI и честице",
+    ed_combined_outdoor_air_quality_helper: "Оцењује квалитет спољашњег ваздуха према најгорем од индекса, PM2.5 и PM10",
   },
 };

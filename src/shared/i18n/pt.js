@@ -135,5 +135,7 @@ export default {
     ed_show_details: "Outras leituras das divisões",
     ed_durations: "Tempos de arejamento (YAML)",
     ed_durations_helper: "Minutos por motivo — chaves: co2, co2_high, humid, chemical, particles, custom, short",
+    ed_combined_outdoor_air_quality: "Combinar IQA e partículas exteriores",
+    ed_combined_outdoor_air_quality_helper: "Avalia a qualidade do ar exterior pelo pior entre o índice, PM2.5 e PM10",
   },
 };

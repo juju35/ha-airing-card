@@ -135,5 +135,7 @@ export default {
     ed_show_details: "Overige metingen van kamers",
     ed_durations: "Luchttijden (YAML)",
     ed_durations_helper: "Minuten per reden — sleutels: co2, co2_high, humid, chemical, particles, custom, short",
+    ed_combined_outdoor_air_quality: "Buiten-AQI en fijnstof combineren",
+    ed_combined_outdoor_air_quality_helper: "Beoordeelt de buitenluchtkwaliteit op basis van de slechtste van de index, PM2.5 en PM10",
   },
 };

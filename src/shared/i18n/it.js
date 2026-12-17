@@ -135,5 +135,7 @@ export default {
     ed_show_details: "Altre letture delle stanze",
     ed_durations: "Tempi di aerazione (YAML)",
     ed_durations_helper: "Minuti per motivo — chiavi: co2, co2_high, humid, chemical, particles, custom, short",
+    ed_combined_outdoor_air_quality: "Combina AQI e particolato esterno",
+    ed_combined_outdoor_air_quality_helper: "Valuta la qualità dell'aria esterna in base al peggiore tra indice, PM2.5 e PM10",
   },
 };

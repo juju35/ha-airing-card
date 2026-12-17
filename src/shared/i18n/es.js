@@ -135,5 +135,7 @@ export default {
     ed_show_details: "Otras lecturas de las habitaciones",
     ed_durations: "Tiempos de ventilación (YAML)",
     ed_durations_helper: "Minutos por motivo — claves: co2, co2_high, humid, chemical, particles, custom, short",
+    ed_combined_outdoor_air_quality: "Combinar ICA y partículas exteriores",
+    ed_combined_outdoor_air_quality_helper: "Evalúa la calidad del aire exterior según el peor entre el índice, PM2.5 y PM10",
   },
 };

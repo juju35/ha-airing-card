@@ -135,5 +135,7 @@ export default {
     ed_show_details: "Други показания на стаите",
     ed_durations: "Времена за проветряване (YAML)",
     ed_durations_helper: "Минути по причина — ключове: co2, co2_high, humid, chemical, particles, custom, short",
+    ed_combined_outdoor_air_quality: "Комбинирай външен AQI и частици",
+    ed_combined_outdoor_air_quality_helper: "Оценява качеството на външния въздух по най-лошото от индекса, PM2.5 и PM10",
   },
 };

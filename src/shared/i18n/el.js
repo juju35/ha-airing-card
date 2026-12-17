@@ -135,5 +135,7 @@ export default {
     ed_show_details: "Άλλες μετρήσεις δωματίων",
     ed_durations: "Χρόνοι αερισμού (YAML)",
     ed_durations_helper: "Λεπτά ανά αιτία — κλειδιά: co2, co2_high, humid, chemical, particles, custom, short",
+    ed_combined_outdoor_air_quality: "Συνδυασμός εξωτερικού AQI και σωματιδίων",
+    ed_combined_outdoor_air_quality_helper: "Αξιολογεί την ποιότητα του εξωτερικού αέρα από το χειρότερο μεταξύ δείκτη, PM2.5 και PM10",
   },
 };

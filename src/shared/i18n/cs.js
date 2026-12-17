@@ -135,5 +135,7 @@ export default {
     ed_show_details: "Další měření místností",
     ed_durations: "Doby větrání (YAML)",
     ed_durations_helper: "Minuty podle důvodu — klíče: co2, co2_high, humid, chemical, particles, custom, short",
+    ed_combined_outdoor_air_quality: "Kombinovat venkovní AQI a částice",
+    ed_combined_outdoor_air_quality_helper: "Hodnotí kvalitu venkovního vzduchu podle nejhoršího z indexu, PM2.5 a PM10",
   },
 };

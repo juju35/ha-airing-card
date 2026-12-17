@@ -128,6 +128,7 @@ class AiringCard extends RcCard {
     show_table: true,
     show_rooms: true,
     show_details: true,
+    combined_outdoor_air_quality: true,
     animations: true,
     duration: 10,
     smart_comfort: "auto",
@@ -318,8 +319,8 @@ class AiringCard extends RcCard {
     const need = { co2: "co2", humidity: "humid" };
     const over = (k) => (m.rooms.some((r) => (need[k] ? r.needs?.includes(need[k]) : r.over?.includes(k))) ? "warn" : "");
     // The outdoor index keeps its scale's name (AQI 0–500) so that it is not read as Bosch's IAQ (#7).
-    const aqi = o.air != null && arAqiScale(o.air) === "aqi" ? `AQI ${this._num(o.air)}` : this._num(o.air);
-    const aq = o.air != null ? `${this._t(`aq_${o.airLevel}`)} · ${aqi}` : null;
+    const aqi = o.air != null ? (arAqiScale(o.air) === "aqi" ? `AQI ${this._num(o.air)}` : this._num(o.air)) : null;
+    const aq = o.airLevel ? [this._t(`aq_${o.airLevel}`), aqi].filter(Boolean).join(" · ") : null;
     // Indoors: a descriptive sensor shown as Home Assistant words it (display only, never in the verdict).
     const ia = this._stateText(this._config.indoor_air_quality);
     const fmt = (v, f) => (v != null ? f(v) : null);
@@ -582,6 +583,7 @@ const arSchema = (booleans) => (lang) => [
   arEntity("pollen", "sensor"),
   arEntity("outdoor_pm25", "sensor"),
   arEntity("outdoor_pm10", "sensor"),
+  { name: "combined_outdoor_air_quality", selector: { boolean: {} } },
   arEntity("wind", "sensor", { device_class: "wind_speed" }),
   arEntity("wind_gust", "sensor", { device_class: "wind_speed" }),
   arEntity("lightning", ["binary_sensor", "sensor"]),
@@ -608,6 +610,7 @@ const AR_HELPERS = [
   "weather",
   "rain",
   "pollen",
+  "combined_outdoor_air_quality",
   "lightning",
   "outdoor_unsuitable",
   "timer",

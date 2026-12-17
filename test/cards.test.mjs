@@ -275,7 +275,7 @@ test("the editor writes only what differs from the defaults", () => {
   ed.hass = makeHass();
   const form = ed.children[0];
   const names = form.schema.flatMap((s) => (s.schema ? s.schema.map((x) => x.name) : [s.name]));
-  for (const n of ["outdoor_temperature", "air_quality", "weather", "rain", "pollen", "outdoor_pm25", "wind", "lightning", "outdoor_unsuitable", "timer", "duration", "columns", "smart_comfort", "show_details", "rooms", "thresholds", "durations", "language"]) assert.ok(names.includes(n), n);
+  for (const n of ["outdoor_temperature", "air_quality", "weather", "rain", "pollen", "outdoor_pm25", "combined_outdoor_air_quality", "wind", "lightning", "outdoor_unsuitable", "timer", "duration", "columns", "smart_comfort", "show_details", "rooms", "thresholds", "durations", "language"]) assert.ok(names.includes(n), n);
   // The built-in WAQI sensors carry no device_class, so the PM pickers must not filter on it.
   for (const n of ["outdoor_pm25", "outdoor_pm10"]) {
     const field = form.schema.find((s) => s.name === n);
@@ -284,8 +284,10 @@ test("the editor writes only what differs from the defaults", () => {
   }
   let out;
   ed.dispatchEvent = (e) => (out = e.detail.config);
-  form.listeners["value-changed"]({ detail: { value: { type: "custom:airing-card", duration: 10, smart_comfort: "auto", weather: "weather.home" } } });
+  form.listeners["value-changed"]({ detail: { value: { type: "custom:airing-card", duration: 10, smart_comfort: "auto", combined_outdoor_air_quality: true, weather: "weather.home" } } });
   assert.deepEqual(json(out), { type: "custom:airing-card", weather: "weather.home" });
+  form.listeners["value-changed"]({ detail: { value: { type: "custom:airing-card", combined_outdoor_air_quality: false } } });
+  assert.deepEqual(json(out), { type: "custom:airing-card", combined_outdoor_air_quality: false });
 });
 
 // The readings of issue #3: chemical sensors, particles, custom binary sensors, wind, lightning, text pollen.
@@ -356,9 +358,56 @@ test("particles: a reason only when the air outside holds fewer", () => {
   const outside = verdict(extHass({ "sensor.office_voc": "100", "sensor.office_iaq": "50", "sensor.office_hcho": "10", "sensor.office_pm25": "30", "sensor.out_pm25": "60" }), dusty);
   assert.equal(outside.answer, "none");
   assert.ok(outside.reasons.some((r) => r.key === "r_dustier"));
-  // Many particles outside forbid opening for another reason too.
+  // Many particles outside forbid opening for another reason too (Atmo/EAQI levels 3 and 4: PM2.5 20/25, PM10 40/50).
   assert.equal(verdict(extHass({ "sensor.out_pm25": "60" }), dusty).answer, "no");
-  assert.equal(verdict(extHass({ "sensor.out_pm25": "30" }), dusty).answer, "meh");
+  assert.equal(verdict(extHass({ "sensor.out_pm25": "25" }), dusty).answer, "no");
+  assert.equal(verdict(extHass({ "sensor.out_pm25": "22" }), dusty).answer, "meh");
+});
+
+test("#24: combined outdoor air quality takes the worst of AQI, PM2.5 and PM10", async () => {
+  const cfg = { ...CONFIG, air_quality: "sensor.aqi", outdoor_pm25: "sensor.out_pm25", outdoor_pm10: "sensor.out_pm10" };
+  // All good: Good · AQI 57 and green chip.
+  const good = verdict(makeHass({ "sensor.aqi": "57", "sensor.out_pm25": "10", "sensor.out_pm10": "20" }), cfg);
+  assert.equal(good.outdoor.airLevel, "good");
+  assert.equal(good.answer, "yes");
+  assert.ok(good.reasons.some((r) => r.key === "r_air_good"));
+  // Good AQI + moderate PM2.5 (or PM10): overall Moderate, no green "Outdoor air is good" chip.
+  const meh = verdict(makeHass({ "sensor.aqi": "57", "sensor.out_pm25": "22", "sensor.out_pm10": "45" }), cfg);
+  assert.equal(meh.outdoor.airLevel, "meh");
+  assert.equal(meh.answer, "meh");
+  assert.equal(meh.reasons.some((r) => r.key === "r_air_good"), false);
+  assert.ok(meh.reasons.some((r) => r.key === "r_air_meh" && r.level === "warn"));
+  assert.ok(meh.reasons.some((r) => r.key === "r_pm_out_meh" && r.level === "warn"));
+  // Issue #24 readings (AQI 57, PM2.5 37, PM10 48): PM2.5 >= 25 (Poor), so Poor · AQI 57 in table and red chips.
+  const poorPm = verdict(makeHass({ "sensor.aqi": "57", "sensor.out_pm25": "37", "sensor.out_pm10": "48" }), cfg);
+  assert.equal(poorPm.outdoor.airLevel, "no");
+  assert.equal(poorPm.answer, "no");
+  assert.equal(poorPm.reasons.some((r) => r.key === "r_air_good"), false);
+  assert.ok(poorPm.reasons.some((r) => r.key === "r_air_no" && r.level === "alert"));
+  const card = await make("airing-card", cfg, makeHass({ "sensor.aqi": "57", "sensor.out_pm25": "37", "sensor.out_pm10": "48" }));
+  const html = card.shadowRoot.innerHTML;
+  assert.match(html, /<span class="tc aq-no">Poor · AQI 57<\/span>/);
+  assert.doesNotMatch(html, /Outdoor air is good/);
+  assert.match(html, /Outdoor air is poor/);
+  // Poor AQI + good PM: overall Poor.
+  assert.equal(verdict(makeHass({ "sensor.aqi": "160", "sensor.out_pm25": "8", "sensor.out_pm10": "15" }), cfg).outdoor.airLevel, "no");
+  // Moderate AQI + poor PM10: overall Poor.
+  assert.equal(verdict(makeHass({ "sensor.aqi": "120", "sensor.out_pm25": "8", "sensor.out_pm10": "60" }), cfg).outdoor.airLevel, "no");
+  // Outdoor PM alone (no air_quality sensor): table shows the assessment without an AQI number.
+  const pmOnly = await make(
+    "airing-card",
+    { ...CONFIG, air_quality: undefined, outdoor_pm25: "sensor.out_pm25" },
+    makeHass({ "sensor.out_pm25": "22" }),
+  );
+  assert.match(pmOnly.shadowRoot.innerHTML, /<span class="tc aq-meh">Moderate<\/span>/);
+  // Opt-out (combined_outdoor_air_quality: false): keeps AQI-only level in table and chip while PM still blocks.
+  const splitCfg = { ...cfg, combined_outdoor_air_quality: false };
+  const split = verdict(makeHass({ "sensor.aqi": "57", "sensor.out_pm25": "37", "sensor.out_pm10": "48" }), splitCfg);
+  assert.equal(split.outdoor.airLevel, "good");
+  assert.equal(split.answer, "no");
+  assert.ok(split.reasons.some((r) => r.key === "r_air_good"));
+  const splitCard = await make("airing-card", splitCfg, makeHass({ "sensor.aqi": "57", "sensor.out_pm25": "37", "sensor.out_pm10": "48" }));
+  assert.match(splitCard.shadowRoot.innerHTML, /<span class="tc aq-good">Good · AQI 57<\/span>/);
 });
 
 test("#18: pm2_5 and pm10 are aliases of outdoor_pm25 and outdoor_pm10", () => {

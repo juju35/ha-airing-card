@@ -135,5 +135,7 @@ export default {
     ed_show_details: "Andre målinger i rummene",
     ed_durations: "Luftetider (YAML)",
     ed_durations_helper: "Minutter pr. grund — nøgler: co2, co2_high, humid, chemical, particles, custom, short",
+    ed_combined_outdoor_air_quality: "Kombiner udendørs AQI og partikler",
+    ed_combined_outdoor_air_quality_helper: "Vurderer udendørs luftkvalitet ud fra den værste af indekset, PM2.5 og PM10",
   },
 };

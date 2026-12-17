@@ -135,5 +135,7 @@ export default {
     ed_show_details: "Інші показники кімнат",
     ed_durations: "Час провітрювання (YAML)",
     ed_durations_helper: "Хвилини за причиною — ключі: co2, co2_high, humid, chemical, particles, custom, short",
+    ed_combined_outdoor_air_quality: "Поєднати зовнішній AQI і частинки",
+    ed_combined_outdoor_air_quality_helper: "Оцінює якість зовнішнього повітря за найгіршим з індексу, PM2.5 і PM10",
   },
 };

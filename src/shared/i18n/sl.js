@@ -135,5 +135,7 @@ export default {
     ed_show_details: "Druge meritve prostorov",
     ed_durations: "Časi zračenja (YAML)",
     ed_durations_helper: "Minute po razlogu — ključi: co2, co2_high, humid, chemical, particles, custom, short",
+    ed_combined_outdoor_air_quality: "Združi zunanji AQI in delce",
+    ed_combined_outdoor_air_quality_helper: "Oceni kakovost zunanjega zraka glede na najslabšo vrednost indeksa, PM2.5 in PM10",
   },
 };
