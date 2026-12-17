@@ -135,5 +135,7 @@ export default {
     ed_show_details: "Citi telpu rādījumi",
     ed_durations: "Vēdināšanas laiki (YAML)",
     ed_durations_helper: "Minūtes pēc iemesla — atslēgas: co2, co2_high, humid, chemical, particles, custom, short",
+    ed_combined_outdoor_air_quality: "Apvienot āra AQI un daļiņas",
+    ed_combined_outdoor_air_quality_helper: "Novērtē āra gaisa kvalitāti pēc sliktākā no indeksa, PM2.5 un PM10",
   },
 };

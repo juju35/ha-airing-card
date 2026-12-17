@@ -135,5 +135,7 @@ export default {
     ed_show_details: "Ostala merenja prostorija",
     ed_durations: "Trajanja provetravanja (YAML)",
     ed_durations_helper: "Minuti po razlogu — ključevi: co2, co2_high, humid, chemical, particles, custom, short",
+    ed_combined_outdoor_air_quality: "Kombinuj spoljašnji AQI i čestice",
+    ed_combined_outdoor_air_quality_helper: "Ocenjuje kvalitet spoljašnjeg vazduha prema najgorem od indeksa, PM2.5 i PM10",
   },
 };

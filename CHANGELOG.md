@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0 - 2026-12-17
+
+### Features
+- Outdoor air quality: by default (`combined_outdoor_air_quality: true`, overridable in YAML and the visual editor), the overall outdoor air quality level now takes the worst severity among `air_quality`, `outdoor_pm25` (`pm2_5`) and `outdoor_pm10` (`pm10`), keeping the numeric AQI in the table and aligning the *Air quality* row, chip, window haze and recommendation (#24). Set `combined_outdoor_air_quality: false` to keep the index alone.
+- Outdoor particle thresholds: `out_pm25_meh` / `out_pm25_no` now default to `20` / `25` µg/m³ (formerly `25` / `50`) and `out_pm10_meh` / `out_pm10_no` to `40` / `50` µg/m³ (formerly `50` / `100`), matching the Atmo / European Air Quality Index levels 3 (*Moderate*) and 4 (*Poor*) used alongside `air_quality`.
+
 ## 1.4.2 - 2026-12-16
 
 ### Fixes

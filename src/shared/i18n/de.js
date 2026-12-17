@@ -135,5 +135,7 @@ export default {
     ed_show_details: "Weitere Raumwerte",
     ed_durations: "Lüftungszeiten (YAML)",
     ed_durations_helper: "Minuten je Grund — Schlüssel: co2, co2_high, humid, chemical, particles, custom, short",
+    ed_combined_outdoor_air_quality: "Außen-AQI und Partikel kombinieren",
+    ed_combined_outdoor_air_quality_helper: "Bewertet die Außenluftqualität nach dem schlechtesten Wert aus Index, PM2.5 und PM10",
   },
 };

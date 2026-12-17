@@ -135,5 +135,7 @@ export default {
     ed_show_details: "Inne odczyty pomieszczeń",
     ed_durations: "Czasy wietrzenia (YAML)",
     ed_durations_helper: "Minuty wg powodu — klucze: co2, co2_high, humid, chemical, particles, custom, short",
+    ed_combined_outdoor_air_quality: "Połącz AQI i pyły na zewnątrz",
+    ed_combined_outdoor_air_quality_helper: "Ocenia jakość powietrza na zewnątrz na podstawie najgorszego z indeksu, PM2.5 i PM10",
   },
 };

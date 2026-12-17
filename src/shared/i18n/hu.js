@@ -135,5 +135,7 @@ export default {
     ed_show_details: "A helyiségek további mérései",
     ed_durations: "Szellőztetési idők (YAML)",
     ed_durations_helper: "Perc okonként — kulcsok: co2, co2_high, humid, chemical, particles, custom, short",
+    ed_combined_outdoor_air_quality: "Kültéri AQI és részecskék egyesítése",
+    ed_combined_outdoor_air_quality_helper: "A kültéri levegő minőségét az index, a PM2.5 és a PM10 közül a legrosszabb alapján értékeli",
   },
 };

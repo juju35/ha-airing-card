@@ -164,7 +164,8 @@ type: custom:airing-mini-card
 | `weather` | entity | | Both: weather entity — `rainy`, `snowy` make it *Not ideal*, `pouring`, `lightning`, `hail` *Not now* |
 | `rain` | entity | | Both: the next rain time (a forecast, Météo-France: *Rain in 12 min*), a rain rate (what falls now, > 0: *Raining (0.4 mm/h)*) or a rain binary sensor |
 | `pollen` | entity or list | | Both: pollen level — a number (0–6, Atmo scale), a word (`none`, `very_low`, `low`, `medium`, `high` = 4, `very_high` = 5, `extreme` = 6) or a `level` attribute; a list (the highest wins) is YAML only |
-| `outdoor_pm25` / `outdoor_pm10` | entity | | Both: outdoor particles (µg/m³) — compared with the rooms', and a reason to wait from `out_pm25_meh` / `out_pm10_meh` |
+| `outdoor_pm25` / `outdoor_pm10` | entity | | Both: outdoor particles (µg/m³) — compared with the rooms', rated in the outdoor air quality assessment, and a reason to wait from `out_pm25_meh` / `out_pm10_meh` |
+| `combined_outdoor_air_quality` | boolean | `true` | Both: rate outdoor air quality from the worst severity among `air_quality`, `outdoor_pm25` and `outdoor_pm10` (keeping the numeric index in the table); `false` evaluates `air_quality` alone |
 | `wind` / `wind_gust` | entity | | Both: wind speed and gusts (km/h, m/s, mph or knots) |
 | `lightning` | entity | | Both: a binary sensor (on: lightning) or the time of the last strike — recent within `lightning_recent` minutes: *Not now*. A numeric lightning sensor (AS3935 distance or count) also works, from its last update with a value above 0, but Home Assistant does not record a new strike that repeats the same value: prefer a binary sensor or a timestamp |
 | `outdoor_unsuitable` | entity | | Both: a binary sensor of your own — on, it is *Not now* |
@@ -201,8 +202,8 @@ type: custom:airing-mini-card
 | `iaq` | `150` | Bosch IAQ from which a room needs air |
 | `pm25` / `pm10` | `15` / `45` | µg/m³ indoors (WHO 24 h) from which a room needs air, when the air outside holds fewer |
 | `pm1` / `pm4` | | µg/m³ indoors, only counted when set |
-| `out_pm25_meh` / `out_pm25_no` | `25` / `50` | Outdoor PM2.5 (µg/m³) from which it is *Not ideal* / *Not now* |
-| `out_pm10_meh` / `out_pm10_no` | `50` / `100` | Outdoor PM10 (µg/m³) from which it is *Not ideal* / *Not now* |
+| `out_pm25_meh` / `out_pm25_no` | `20` / `25` | Outdoor PM2.5 (µg/m³) from which it is *Not ideal* / *Not now* (Atmo / EAQI levels 3 and 4) |
+| `out_pm10_meh` / `out_pm10_no` | `40` / `50` | Outdoor PM10 (µg/m³) from which it is *Not ideal* / *Not now* (Atmo / EAQI levels 3 and 4) |
 | `wind_meh` / `wind_no` | `40` / `60` | km/h of wind from which it is *Not ideal* / *Not now* |
 | `gust_meh` / `gust_no` | `60` / `80` | km/h of gusts from which it is *Not ideal* / *Not now* |
 | `lightning_recent` | `30` | Minutes a lightning strike stays recent |
@@ -250,7 +251,7 @@ Every room can set its own `thresholds` (any of the indoor ones), over the card'
 
 - **Rooms**: from `rooms`, or from Smart Comfort's room sensors when `rooms` is not set, less those of `excluded_areas`; a room needs air when its CO₂ reaches `co2` (1000 ppm) or its humidity reaches `humidity` (65 %), and drying it only counts when the air outside holds less water (absolute humidity, Magnus formula)
 - **Answer**: *No need* (grey) when no room needs air; *Not now* (red) when a room needs air but the outdoors forbids it (poor air, pollen at `pollen_no`, a storm, a heat wave from `heat`); *Not ideal* (amber, a short airing) when the outdoors only gets in the way (moderate air, pollen at `pollen_meh`, rain now or within `rain_soon` minutes, warmer outside); *Good time* (accent) otherwise
-- **Air quality**: a European-style index (1 to 6, Atmo France) or a US-style AQI (0 to 500, WAQI), told apart by its value; *Not ideal* from 3 / 101 and *Not now* from 4 / 151 unless `thresholds` says otherwise
+- **Air quality**: a European-style index (1 to 6, Atmo France) or a US-style AQI (0 to 500, WAQI), told apart by its value; *Not ideal* from 3 / 101 and *Not now* from 4 / 151 unless `thresholds` says otherwise. By default (`combined_outdoor_air_quality: true`), the outdoor air quality assessment takes the worst severity among the index, `outdoor_pm25` and `outdoor_pm10` (evaluated at Atmo / EAQI levels 3 and 4: 20 / 25 µg/m³ and 40 / 50 µg/m³) while keeping the numeric AQI in the table; set `combined_outdoor_air_quality: false` to keep the index separate
 - **Other indoor readings**: formaldehyde, TVOC, the VOC / NOx indexes and IAQ need air from their thresholds, even with CO₂ low; particles only when the air outside holds fewer of the same size (PM1 and PM2.5 against `outdoor_pm25`, PM4 and PM10 against `outdoor_pm10`) — else *More particles outside*
 - **Your own rules**: a room's `needs_air` binary sensor is a reason to open, `outdoor_unsuitable` a reason not to — any template of yours, with no native support needed
 - **Rain**: the weather's condition, or `rain` as a binary sensor, a rain rate (what falls now) or a next-rain timestamp (a forecast, Météo-France)

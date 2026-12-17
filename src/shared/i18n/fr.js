@@ -135,5 +135,7 @@ export default {
     ed_show_details: "Autres mesures des pièces",
     ed_durations: "Durées d'aération (YAML)",
     ed_durations_helper: "Minutes par raison — clés : co2, co2_high, humid, chemical, particles, custom, short",
+    ed_combined_outdoor_air_quality: "Combiner IQA et particules extérieures",
+    ed_combined_outdoor_air_quality_helper: "Évalue la qualité de l'air extérieur selon le pire entre l'indice, les PM2.5 et les PM10",
   },
 };

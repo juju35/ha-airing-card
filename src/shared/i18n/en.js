@@ -135,5 +135,7 @@ export default {
     ed_show_details: "Other room readings",
     ed_durations: "Airing times (YAML)",
     ed_durations_helper: "Minutes by reason — keys: co2, co2_high, humid, chemical, particles, custom, short",
+    ed_combined_outdoor_air_quality: "Combine outdoor AQI and particles",
+    ed_combined_outdoor_air_quality_helper: "Rate outdoor air quality from the worst of the index, PM2.5 and PM10",
   },
 };

@@ -17,7 +17,8 @@
 // Indoors: formaldehyde in µg/m³ (WHO: 100), TVOC in µg/m³ (German UBA's precautionary RW I: 1000), the Sensirion
 // VOC / NOx indexes (100 / 1 on average), Bosch's IAQ (151: moderately polluted), PM2.5 / PM10 in µg/m³ (WHO 24 h:
 // 15 / 45); PM1 and PM4 only count with a threshold set.
-// Outdoors: particles in µg/m³, wind and gusts in km/h, and how long a lightning strike is recent (min).
+// Outdoors: particles in µg/m³ (Atmo / EAQI levels 3 and 4: PM2.5 at 20 / 25, PM10 at 40 / 50), wind and gusts in
+// km/h, and how long a lightning strike is recent (min).
 export const AR_THRESHOLDS = {
   co2: 1000,
   co2_high: 1400,
@@ -35,10 +36,10 @@ export const AR_THRESHOLDS = {
   warm_indoor: 25,
   cold: 5,
   rain_soon: 30,
-  out_pm25_meh: 25,
-  out_pm25_no: 50,
-  out_pm10_meh: 50,
-  out_pm10_no: 100,
+  out_pm25_meh: 20,
+  out_pm25_no: 25,
+  out_pm10_meh: 40,
+  out_pm10_no: 50,
   wind_meh: 40,
   wind_no: 60,
   gust_meh: 60,
@@ -340,16 +341,26 @@ export const arEvaluate = (hass, c, now) => {
   const blockers = [];
   const cautions = [];
   if (out.unsuitable) blockers.push({ key: "r_outdoor_custom", level: "alert" });
+  const pmNo = (out.pm25 != null && out.pm25 >= t.out_pm25_no) || (out.pm10 != null && out.pm10 >= t.out_pm10_no);
+  const pmMeh = (out.pm25 != null && out.pm25 >= t.out_pm25_meh) || (out.pm10 != null && out.pm10 >= t.out_pm10_meh);
+  const pmLevel = pmNo ? "no" : pmMeh ? "meh" : out.pm25 != null || out.pm10 != null ? "good" : null;
+  let aqiLevel = null;
   if (out.air != null) {
     const scale = arAqiScale(out.air);
     const meh = t.aqi_meh ?? AR_AQI[scale].meh;
     const no = t.aqi_no ?? AR_AQI[scale].no;
-    const key = out.air >= no ? "r_air_no" : out.air >= meh ? "r_air_meh" : "r_air_good";
-    out.airLevel = key.slice(6);
-    (key === "r_air_no" ? blockers : key === "r_air_meh" ? cautions : infos).push({ key, level: key === "r_air_no" ? "alert" : key === "r_air_meh" ? "warn" : "ok" });
+    aqiLevel = out.air >= no ? "no" : out.air >= meh ? "meh" : "good";
   }
-  const pmNo = (out.pm25 != null && out.pm25 >= t.out_pm25_no) || (out.pm10 != null && out.pm10 >= t.out_pm10_no);
-  const pmMeh = (out.pm25 != null && out.pm25 >= t.out_pm25_meh) || (out.pm10 != null && out.pm10 >= t.out_pm10_meh);
+  const levels = c.combined_outdoor_air_quality !== false ? [aqiLevel, pmLevel].filter(Boolean) : aqiLevel ? [aqiLevel] : [];
+  if (levels.length) {
+    const rank = { good: 0, meh: 1, no: 2 };
+    out.airLevel = levels.reduce((a, b) => (rank[b] > rank[a] ? b : a));
+    const key = `r_air_${out.airLevel}`;
+    (out.airLevel === "no" ? blockers : out.airLevel === "meh" ? cautions : infos).push({
+      key,
+      level: out.airLevel === "no" ? "alert" : out.airLevel === "meh" ? "warn" : "ok",
+    });
+  }
   if (pmNo) blockers.push({ key: "r_pm_out_no", level: "alert" });
   else if (pmMeh) cautions.push({ key: "r_pm_out_meh", level: "warn" });
   if (out.pollen != null && out.pollen >= t.pollen_meh) {

@@ -135,5 +135,7 @@ export default {
     ed_show_details: "Andra mätvärden i rummen",
     ed_durations: "Vädringstider (YAML)",
     ed_durations_helper: "Minuter per orsak — nycklar: co2, co2_high, humid, chemical, particles, custom, short",
+    ed_combined_outdoor_air_quality: "Kombinera utomhus-AQI och partiklar",
+    ed_combined_outdoor_air_quality_helper: "Bedömer utomhusluftens kvalitet utifrån det sämsta av indexet, PM2.5 och PM10",
   },
 };

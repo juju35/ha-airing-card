@@ -135,5 +135,7 @@ export default {
     ed_show_details: "Ďalšie merania miestností",
     ed_durations: "Časy vetrania (YAML)",
     ed_durations_helper: "Minúty podľa dôvodu — kľúče: co2, co2_high, humid, chemical, particles, custom, short",
+    ed_combined_outdoor_air_quality: "Kombinovať vonkajšie AQI a častice",
+    ed_combined_outdoor_air_quality_helper: "Hodnotí kvalitu vonkajšieho vzduchu podľa najhoršieho z indexu, PM2.5 a PM10",
   },
 };

@@ -135,5 +135,7 @@ export default {
     ed_show_details: "Alte citiri ale camerelor",
     ed_durations: "Durate de aerisire (YAML)",
     ed_durations_helper: "Minute pe motiv — chei: co2, co2_high, humid, chemical, particles, custom, short",
+    ed_combined_outdoor_air_quality: "Combină AQI și particulele exterioare",
+    ed_combined_outdoor_air_quality_helper: "Evaluează calitatea aerului exterior după cel mai slab dintre indice, PM2.5 și PM10",
   },
 };
