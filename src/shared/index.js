@@ -10,4 +10,5 @@ import "./helpers.js";
 import "./in-place-redraw.js";
 import "./base-card.js";
 import "./mini-cards.js";
+import "./scene.js";
 import "./common-styles.js";

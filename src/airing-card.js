@@ -23,57 +23,6 @@ const AR_ROOM_ICONS = {
 const AR_LOOP = 3;
 // How often the card is drawn again while an airing is timed (ms): the minutes left.
 const AR_TICK = 30 * 1000;
-// How far the curtains are drawn back, by state (px of the 40 px each one covers when closed).
-const AR_CURTAIN = { none: 8, unknown: 8, no: 8, meh: 16, yes: 24, airing: 26 };
-
-// ── Banner ───────────────────────────────────────────────────────────────────
-// The illustrated header's scene: 200 × 80, drawn to the banner's right edge. A window on the wall, the sky outside
-// (sun by day, moon and stars by night, rain when it rains, a haze when the air is poor), its sash swung open and its
-// curtains drawn back as far as the answer allows; a breeze crosses it while it is open.
-const arScene = ({ night, state, animate, rain, haze }) => {
-  const open = AR_CURTAIN[state] ?? 0;
-  const ajar = ["meh", "yes", "airing"].includes(state);
-  const sky = night ? ["#1b2a44", "#2b3d5c"] : ["#bfe6f7", "#e5f5fb"];
-  const frame = night ? "#5f6b56" : "#ffffff";
-  const edge = night ? "#424a3a" : "#cfe3b0";
-  const curtain = night ? "#4f6b2f" : "#b5d98a";
-  const sway = (x) =>
-    animate && ajar ? `<animateTransform attributeName="transform" type="rotate" values="0 ${x} 8;2.5 ${x} 8;0 ${x} 8" dur="${AR_LOOP}s" repeatCount="indefinite"/>` : "";
-  const drops = rain
-    ? Array.from({ length: 9 }, (_, i) => {
-        const x = 104 + i * 8;
-        const y = 16 + ((i * 17) % 34);
-        const fall = animate ? `<animate attributeName="y1" values="${y};${y + 18};${y}" dur="${AR_LOOP / 3}s" begin="${(i * 0.11).toFixed(2)}s" repeatCount="indefinite"/>` : "";
-        return `<line x1="${x}" y1="${y}" x2="${x - 2}" y2="${y + 6}" stroke="${night ? "#8fb6e8" : "#5a9bd5"}" stroke-width="1.2" stroke-linecap="round">${fall}</line>`;
-      }).join("")
-    : "";
-  const breeze =
-    ajar
-      ? [24, 40, 56]
-          .map((y, i) => {
-            const flow = animate ? `<animate attributeName="stroke-dashoffset" values="40;0" dur="${AR_LOOP}s" begin="${i * 0.4}s" repeatCount="indefinite"/>` : "";
-            return `<path d="M98 ${y} q14 -6 28 0 t28 0" fill="none" stroke="${night ? "#a9e34b" : "#5c940d"}" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="18 22" opacity=".55">${flow}</path>`;
-          })
-          .join("")
-      : "";
-  const lights = night
-    ? `<circle cx="160" cy="20" r="6" fill="#f1f3d0"/><circle cx="163" cy="18" r="5" fill="${sky[0]}"/><circle cx="112" cy="18" r=".9" fill="#fff"/><circle cx="130" cy="28" r=".7" fill="#fff"/><circle cx="146" cy="14" r=".8" fill="#fff"/>`
-    : `<circle cx="158" cy="22" r="8" fill="#ffd27a"/><circle cx="158" cy="22" r="12" fill="#ffd27a" opacity=".3"/>`;
-  // The sash: closed, it fills the right half of the window; open, it swings into the room (a narrower parallelogram).
-  const sash = ajar
-    ? `<path d="M136 10 L156 16 L156 66 L136 70Z" fill="${frame}" opacity=".85" stroke="${edge}"/>`
-    : `<rect x="136" y="10" width="38" height="60" fill="none" stroke="${frame}" stroke-width="3"/>`;
-  return `<defs><linearGradient id="arsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs>
-    <rect x="98" y="10" width="76" height="60" fill="url(#arsky)"/>${lights}
-    <path d="M98 60 q20 -10 40 -4 t36 -2 V70 H98Z" fill="${night ? "#2c3a1e" : "#c3e29a"}"/>
-    ${haze ? `<rect x="98" y="10" width="76" height="60" fill="${night ? "#6b6f74" : "#b9b4a8"}" opacity=".45"/>` : ""}${drops}
-    <rect x="96" y="8" width="80" height="64" fill="none" stroke="${frame}" stroke-width="4"/><rect x="96" y="8" width="80" height="64" fill="none" stroke="${edge}" stroke-width=".8"/>
-    <line x1="136" y1="10" x2="136" y2="70" stroke="${frame}" stroke-width="3"/>${sash}${breeze}
-    <rect x="92" y="72" width="88" height="4" rx="1" fill="${frame}" stroke="${edge}" stroke-width=".6"/>
-    <rect x="90" y="4" width="92" height="3" rx="1.5" fill="${night ? "#8a9a90" : "#b08968"}"/>
-    <g><path d="M92 6 h${40 - open} q-4 34 2 68 h-${42 - open}Z" fill="${curtain}"/>${sway(92)}</g>
-    <g><path d="M180 6 h-${40 - open} q4 34 -2 68 h${42 - open}Z" fill="${curtain}"/>${sway(180)}</g>`;
-};
 
 // The status pill's place, decided by measurement after each render and each new width (the same rule on every
 // card): on the title row, right after the title, only when the whole title and the pill's whole label fit there;
@@ -288,18 +237,20 @@ class AiringCard extends RcCard {
           <div class="badge"><ha-icon icon="${AR_ICONS[m.state]}"></ha-icon></div>
           <div class="tt"><div class="trow"><div class="title">${rcEsc(m.name)}</div>${chip}</div>${sub}</div>
         </div>
-        <svg class="room" viewBox="0 0 200 80" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">${scene}</svg>
+        <svg class="room" viewBox="200 0 230 80" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">${scene}</svg>
         <div class="ground"></div>
       </div>`;
   }
 
   _scene(m) {
-    return arScene({
+    return airingRoom({
       night: this._night(),
-      state: m.state,
-      animate: this._animate(),
+      open: ["meh", "yes", "airing"].includes(m.state),
+      wide: m.state === "airing",
       rain: ["now", "storm"].includes(m.outdoor.rain?.kind),
       haze: m.outdoor.airLevel === "no",
+      mark: { no: "no", meh: "short" }[m.state],
+      loop: this._animate() ? AR_LOOP : 0,
     });
   }
 
@@ -309,6 +260,7 @@ class AiringCard extends RcCard {
       const banner = row.closest(".banner");
       arPlacePill(banner || row.closest(".head"), row, banner?.querySelector(".ground"));
     }
+    fitScene(this.shadowRoot, ".trow > .title, .subt, .bpill", 0.5);
   }
 
   // The indoor / outdoor table: a row per reading known on either side.
@@ -505,12 +457,12 @@ class AiringCard extends RcCard {
           background: transparent; border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); color: color-mix(in srgb, var(--c) 40%, var(--primary-text-color, #212121)); }
     .go:hover { background: color-mix(in srgb, var(--c) 8%, transparent); border-color: color-mix(in srgb, var(--c) 40%, transparent); }
     ha-card.dk .go { color: color-mix(in srgb, var(--c) 40%, #fff); }
-    /* Illustrated header (banner): 90 px, edge to edge, the title on a pale green wall, the window at the right, a 10 px
-       floor strip at the bottom. The badge's icon is in the answer's colour, by day and night. */
+    /* Illustrated header (banner): 90 px, edge to edge, the title on a pale green striped wall, the window at the right,
+       fading in after the text, a 10 px floor strip at the bottom. The badge's icon is in the answer's colour, by day and night. */
     .banner { position: relative; display: flex; height: 90px; margin: -12px -12px 0; overflow: hidden;
-              background: linear-gradient(180deg, #f3f9e8 0%, #e3f0cf 100%);
+              background: linear-gradient(#fff, #fff) 0 calc(100% - 10px) / 100% 6px no-repeat, repeating-linear-gradient(90deg, rgba(255,255,255,.28) 0 8px, transparent 8px 16px), linear-gradient(180deg, #f0f7e6 0%, #dcebcb 100%);
               --bt: #0d2a45; --bs: #3b5b78; --ic: color-mix(in srgb, var(--c) 85%, #10283f); --sw: min(200px, 56%); }
-    .banner.night { background: linear-gradient(180deg, #1a2113 0%, #232d19 100%); --bt: #fff; --bs: rgba(255,255,255,.78); --ic: color-mix(in srgb, var(--c) 72%, #fff); }
+    .banner.night { background: linear-gradient(#3f4656, #3f4656) 0 calc(100% - 10px) / 100% 6px no-repeat, repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0 8px, transparent 8px 16px), linear-gradient(180deg, #27352c 0%, #33443a 100%); --bt: #fff; --bs: rgba(255,255,255,.78); --ic: color-mix(in srgb, var(--c) 72%, #fff); }
     .banner .head { position: relative; z-index: 1; flex: 1; min-width: 0; height: 80px; box-sizing: border-box;
                     padding: 0 calc(var(--sw) + 4px) 0 14px; flex-wrap: nowrap; }
     .banner .head::after { content: none; }
@@ -518,9 +470,10 @@ class AiringCard extends RcCard {
     .banner.night .badge { background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
     .banner .title { color: var(--bt); }
     .banner .subt { color: var(--bs); font-size: 13px; }
-    .banner .room { position: absolute; right: 0; bottom: 10px; width: var(--sw); height: calc(80px * var(--sk, 1)); }
-    .banner .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: repeating-linear-gradient(90deg, #c9b38f 0 22px, #d8c4a2 22px 44px); }
-    .banner.night .ground { background: repeating-linear-gradient(90deg, #3d3226 0 22px, #4a3d2e 22px 44px); }
+    .banner .room { position: absolute; right: 0; bottom: 10px; width: calc(230px * var(--sk, 1)); height: calc(80px * var(--sk, 1));
+                    -webkit-mask-image: linear-gradient(90deg, transparent var(--sf0, 0px), #000 var(--sf1, 34px)); mask-image: linear-gradient(90deg, transparent var(--sf0, 0px), #000 var(--sf1, 34px)); }
+    .banner .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: linear-gradient(#a57a4e, #a57a4e) 0 0 / 100% 1px no-repeat, repeating-linear-gradient(90deg, #c79a6b 0 40px, #b98a5c 40px 41px); }
+    .banner.night .ground { background: linear-gradient(#6b4d3a, #6b4d3a) 0 0 / 100% 1px no-repeat, repeating-linear-gradient(90deg, #5b4130 0 40px, #4a3426 40px 41px); }
     /* The mini card's expand / collapse button: 24 px, frosted, 5 px from the banner's top right corner. */
     .banner .zoom { position: absolute; z-index: 2; top: 5px; right: 5px; width: 24px; height: 24px; margin: 0; color: #33506b;
                     background: rgba(255,255,255,.55); box-shadow: inset 0 0 0 1px rgba(255,255,255,.7); backdrop-filter: blur(4px); }
@@ -558,13 +511,12 @@ class AiringCard extends RcCard {
     /* The mini card: the banner alone. */
     ha-card.bn { padding: 0; }
     ha-card.bn > .banner { margin: 0; --sw: min(200px, 46%); }
-    /* Narrower cards: the window is drawn smaller (75 %, 62 %, then 50 % of its height, its left part cropped). */
-    @container (max-width: 420px) { .banner, ha-card.bn > .banner { --sw: 150px; --sk: .75; } }
+    /* Narrower cards: less room kept for the window beside the text, then a smaller window (62 %, 50 %). */
+    @container (max-width: 420px) { .banner, ha-card.bn > .banner { --sw: 150px; } }
     @container (max-width: 340px) { .banner, ha-card.bn > .banner { --sw: 112px; --sk: .62; } }
     @container (max-width: 260px) { .banner, ha-card.bn > .banner { --sw: 70px; --sk: .5; } .tbl { font-size: 12px; } }
-    /* The mini card's window stays clear of the zoom button. */
-    ha-card.bn > .banner .room { right: 30px; }
-    ha-card.bn > .banner { --sw: 96px; --sk: .9; }
+    /* The mini card: its longer line runs up to the window. */
+    ha-card.bn > .banner { --sw: 124px; }
     @container (max-width: 340px) { ha-card.bn > .banner .room { display: none; } ha-card.bn > .banner .head { padding-right: 34px; } }
   `;
 }
