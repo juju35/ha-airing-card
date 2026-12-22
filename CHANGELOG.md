@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.0 - 2026-12-22
+
+### Features
+- The illustrated header is redrawn as a room around its window: open, its two leaves swing in, the curtains blow and a breeze comes in; closed, the curtains are nearly drawn. Outside, a garden with the sun or the moon, rain clouds, and a veil when the air is poor.
+- A red cross on the window says to keep it closed, an amber sign that a short airing is enough.
+- The picture fades in right of the text, whatever the length of the title and the width of the card.
+
 ## 1.5.0 - 2026-12-17
 
 ### Features
